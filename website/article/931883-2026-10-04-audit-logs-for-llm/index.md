@@ -1,201 +1,165 @@
 ---
-title: "Build Audit Ready LLM Logs for Engineers and Compliance With MLflow"
-description: "Guide for engineers and compliance to build tamper evident, privacy safe LLM audit logs with MLflow, schema, hash chains, and redaction."
+title: "How to Audit AI Agent Decisions in Regulated Workflows"
+description: "How to audit AI agent decisions in regulated workflows: record every tool call, policy check, and human approval as one trace, keep it tamper-evident, and review it."
 slug: audit-logs-for-llm
 tags:
   [
     llm audit trails,
     llm audit logging,
-    logging mechanisms for LLM,
-    audit trails for machine learning,
-    LLM compliance logging,
-    monitoring LLM activities,
-    how to audit LLM usage,
     audit logs for llm,
-    audit log system for AI,
-    LLM data logging,
-    LLM security logs,
-    LLM logging best practices,
-    importance of LLM audit logs,
-    best practices for audit logs,
+    LLM compliance logging,
+    how to audit LLM usage,
+    audit AI agent decisions,
+    AI agent audit trail,
+    agent tool call logging,
+    human in the loop approval,
   ]
-date: 2026-10-04
+date: 2026-12-03
 image: https://media.babylovegrowth.ai/blog-images/organization-30814/1791085275964_Engineer-reviewing-agent-trace-evidence.jpeg
 ---
 
+To audit AI agent decisions in a regulated workflow, record each decision as one linked trace: the request, the evidence the agent read, every tool call with its arguments and result, the model and prompt versions, each policy check, and every human approval, with who approved it. Store them where they cannot be silently edited, keep them as long as your rules require, and let reviewers walk from any action back to its evidence.
+
 ![Engineer reviewing agent trace evidence](https://media.babylovegrowth.ai/blog-images/organization-30814/1791085275964_Engineer-reviewing-agent-trace-evidence.jpeg)
 
-An LLM audit log is a tamper-evident, request-level record that links an output to the exact inputs, retrievals, tool calls, guardrail decisions, and the model version that produced it. To hold up under scrutiny, that record needs three properties at once: capture fidelity, tamper evidence, and strict access separation. Platforms like [MLflow](https://mlflow.org/) build tracing and evaluation primitives that map directly onto this bar, which gives us a concrete implementation path rather than a theoretical one.
+Most agent audit setups I see log the prompt and the answer, and skip the action. In regulated work, the auditor's question is rarely "what did the model say?" It is "why did the agent issue this refund, change this record, or send this letter, and who signed off?" That question is about actions, and actions happen in tool calls.
 
----
+## What does it mean to audit an AI agent decision?
 
-> **TL;DR:**
->
-> - A minimal audit record must include correlation IDs, model metadata, input hashes, guardrail decisions, outputs, and operational metrics to support incident investigation.
-> - Tiered retention and redaction strategies are essential to protect sensitive data, storing long-term metadata while sampling or redacting raw content, with encrypted storage for sensitive fields.
-> - Hash chains, signatures, and external anchoring prevent log tampering, ensuring the integrity and verifiability of the audit trail during reviews.
-> - An effective architecture separates event emitters, an append-only store, and an auditor interface, enabling trustworthy cross-referencing and provenance tracking.
-> - MLflow offers built-in tracing and evaluation tools to support comprehensive, auditable LLM lifecycle management and evidence traceability.
+Auditing an agent decision means you can reconstruct, after the fact, what the agent did, why it did it, and who was accountable. A chatbot produces text. An agent produces effects: database writes, payments, emails, tickets. Each effect is a decision point an auditor may ask about.
 
----
+So the unit of audit is the action, not the response. For every action with an external effect, you need the inputs the agent saw, the reasoning or plan step that chose the action, the exact tool call, the result, any policy or guardrail decision, and any human approval. A final-answer log misses most of that.
 
-## Table of Contents
+## What do regulations require for AI agent audit trails?
 
-- [What belongs in a minimum per-request audit record](#what-belongs-in-a-minimum-per-request-audit-record)
-- [Privacy, redaction, and tiered retention strategy](#privacy-redaction-and-tiered-retention-strategy)
-- [Tamper resistance: hash chains, signatures, and anchoring explained](#tamper-resistance-hash-chains-signatures-and-anchoring-explained)
-- [Reference architecture: capture, store, use](#reference-architecture-capture-store-use)
-- [Evidence tracing for agentic workflows](#evidence-tracing-for-agentic-workflows)
-- [Retention, access control, and rehearsal for compliance teams](#retention-access-control-and-rehearsal-for-compliance-teams)
-- [Developer checklist for shipping production audit logs](#developer-checklist-for-shipping-production-audit-logs)
-- [How MLflow supports traceable, auditable LLM lifecycles](#how-mlflow-supports-traceable-auditable-llm-lifecycles)
-- [Prioritization for engineering and compliance leaders](#prioritization-for-engineering-and-compliance-leaders)
-- [Get started with MLflow for audit-ready LLM observability](#get-started-with-mlflow-for-audit-ready-llm-observability)
-- [FAQ](#faq)
-- [Sources](#sources)
+Requirements depend on your sector and region, so check with your compliance team. Two frameworks come up most often:
 
-## What belongs in a minimum per-request audit record
+- **EU AI Act.** For high-risk AI systems, [Article 12](https://artificialintelligenceact.eu/article/12/) requires that the system "technically allow for the automatic recording of events (logs) over the lifetime of the system". [Article 14](https://artificialintelligenceact.eu/article/14/) requires human oversight, and [Article 26](https://artificialintelligenceact.eu/article/26/) requires deployers to keep those logs for at least six months unless other law says otherwise. The [AI Act Explorer page for Article 12](https://artificialintelligenceact.eu/article/12/) lists it as applying from 2 December 2027 for Annex III high-risk systems.
+- **NIST AI Risk Management Framework.** The [AI RMF](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) treats clear governance roles and ongoing review as part of trustworthy operation.
 
-Every audit record needs to answer three questions on its own: what happened, who or what triggered it, and can we trust the record itself. That means capturing correlation fields, model metadata, and the full decision context in a single structured event.
+Sector rules in finance, healthcare, and insurance often add longer retention and stricter access rules. Design for the strictest rule that applies to you. This is engineering guidance, not legal advice.
 
-A minimal schema should include:
+## What should an agent decision record contain?
 
-- **Correlation fields**: `request_id`, `session_id`, `tenant_id`, and timestamps that let you stitch a single interaction across services.
-- **Model and invocation metadata**: `model_id`, a `model_version` hash, and the generation parameters actually used (temperature, max tokens, and similar settings).
-- **Input and retrieval context**: a hash of the system prompt plus retrieval document IDs and relevance scores, not the raw documents themselves.
-- **Guardrail decisions**: which policy fired, its version, and the resulting action (block, rewrite, or pass).
-- **Outputs and downstream effects**: the generated response, any tool calls invoked, and side effects those calls produced.
-- **Operational metrics**: token counts, latency, and cost per request, which matter for both forensics and budget audits.
+Each record should answer three questions on its own: what happened, who or what caused it, and whether the record itself can be trusted.
 
-Skipping any one of these fields tends to be the reason an incident investigation stalls weeks later.
+| Field                     | Why an auditor needs it                      | Example                                             |
+| ------------------------- | -------------------------------------------- | --------------------------------------------------- |
+| Correlation IDs           | Stitch one case across services and sessions | `trace_id`, `session_id`, case or ticket number     |
+| Requester identity        | Who the agent acted for                      | End-user ID, tenant                                 |
+| Model and prompt versions | Reproduce the conditions of the decision     | Model name and version, prompt version              |
+| Evidence read             | Show what the decision was based on          | Retrieved document IDs and content hashes           |
+| Tool calls                | Show exactly what the agent did              | Tool name, arguments, result, timestamp             |
+| Policy checks             | Show which rules ran and what they decided   | Policy name and version, outcome: pass, block, edit |
+| Human approvals           | Show accountability for high-impact actions  | Approver ID, decision, reason, timestamp            |
+| Final effect              | Link the decision to its real-world result   | Refund ID, record change, message sent              |
 
-## Privacy, redaction, and tiered retention strategy
+Skipping any one of these fields is usually the reason an investigation stalls weeks later.
 
-Logging everything raw is a security liability, not a compliance feature. Security advisories consistently flag persisted payloads, including PII, bearer tokens, and secrets, as a high-severity risk, and [one such CVE example](https://nvd.nist.gov/vuln/detail/CVE-2026-15574) is a useful reminder that data minimization has to happen before anything hits disk.
+## How do you capture tool calls and human approvals?
 
-A tiered approach keeps logs useful without turning them into a liability:
+Capture them where they happen, as structured steps in the same trace, not as free text in a log line.
 
-1. **Tier 1 (long-lived metadata)**: request IDs, model versions, guardrail outcomes, and scores, kept for the full retention window.
-2. **Tier 2 (short-lived content)**: sampled prompts and outputs retained briefly for quality review, then purged.
-3. **Tier 3 (never logged)**: raw secrets, full payment details, and other data with no investigatory value.
+1. **Make every tool a traced step.** Record the tool name, the arguments, and the result. Hash or redact sensitive argument values, but keep enough to prove what was called.
+2. **Put an approval gate in front of high-impact tools.** For actions such as payments, account changes, or outbound messages, the agent proposes the action, a person approves or rejects it, and only then does the tool run.
+3. **Record the approval as data.** Log the approver's identity, the decision, a short reason, and the time, attached to the same trace as the proposed action.
+4. **Record policy decisions the same way.** When a guardrail blocks or edits an action, log which policy and which version made that call.
 
-[Field-level guidance from AI Defense](https://aidefense.dev/posts/llm-audit-logging-what-to-log/) recommends exactly this pattern, paired with inline redaction and keyed hashed placeholders so an investigator can still confirm that two records reference the same underlying value without ever seeing the raw text. Trigger rules matter too: capture full-text content automatically on errors, guardrail trips, or user appeals, and sample everywhere else.
+The approval gate is also how you meet human-oversight requirements in practice. A reviewer who sees the proposed action with its evidence can make a real decision. A reviewer who sees only "approve refund?" cannot.
 
-**Pro Tip:** _Store Tier 2 content encrypted with a key separate from your Tier 1 metadata key, so a reader with metadata access can't silently pull full text._
+## How do you make the audit trail trustworthy?
 
-## Tamper resistance: hash chains, signatures, and anchoring explained
+An audit trail that can be edited after the fact is not evidence. Three controls do most of the work:
 
-![Linked log blocks with signature and anchor](https://media.babylovegrowth.ai/blog-images/organization-30814/1791085389790_Linked-log-blocks-with-signature-and-anchor.jpeg)
+- **Tamper evidence.** Write records to append-only or write-once storage. For stronger guarantees, chain each record's hash to the previous one and anchor the latest hash somewhere separate, so any edit or deletion breaks the chain. [Audit Trails for Accountability in Large Language Models](https://arxiv.org/abs/2601.20727) describes a replay verifier that walks the chain and reports where it breaks.
+- **Access separation.** The services that write records should not be able to delete them, and readers should not be able to write. Log every read of audit data.
+- **Redaction before storage.** Persisted secrets and personal data turn an audit log into a liability. [Field guidance on LLM audit logging](https://aidefense.dev/posts/llm-audit-logging-what-to-log/) recommends redacting inline and using keyed hashes, so an investigator can confirm that two records refer to the same value without seeing it.
 
-A log that can be edited after the fact is not an audit log. Hash-chaining turns a flat event stream into a verifiable ledger by storing each record's `curr_hash` as a function of its own content plus the previous record's `curr_hash`, so any edit downstream breaks the chain.
+Keep a debugging store and an audit store apart if their retention differs. Observability data is often kept for days or weeks. Audit data may be kept for years.
 
-Three mechanisms work together here:
+## How do you review an agent decision during an audit?
 
-- **Hash chains** link every event to the one before it, making insertions or deletions detectable.
-- **Per-writer signatures** (HMAC or Ed25519) prove which service or process actually wrote a given event.
-- **External anchoring**, writing the chain's head hash to a separate host, a signed commit, or an object-locked storage bucket, prevents an attacker who compromises the log store from rewriting history undetected.
+Start from the action and walk back. A reviewer picks a refund, record change, or message, opens its trace, and follows the steps: the request, the evidence retrieved, the plan step that chose the tool, the policy checks, the approval, and the tool result. If any link is missing, that gap is itself a finding.
 
-**A replay verifier that walks the chain and returns a pass or fail report with a mismatch index**, [as described in an audit trail architecture for Generative AI systems](https://arxiv.org/abs/2601.20727), is the standard way to confirm integrity during an audit rather than trusting the store blindly.
+Two practices make this routine instead of a fire drill:
 
-## Reference architecture: capture, store, use
+- **Sample and score decisions continuously.** Run reference-free checks, such as "was an approval recorded before every payment tool call?", on a sample of traces, and flag failures for human review. Code checks work well for rules like this.
+- **Rehearse the export.** Run your audit export and chain verification on a schedule. A procedure nobody has run in six months tends to fail when a regulator asks.
 
-A workable audit pipeline separates concerns into three layers: emitters that generate events, an append-only store that holds them, and an auditor interface that reads them back.
+## Checklist for audit-ready agents
 
-- **Emitters** sit at the request boundary and at every governance checkpoint, firing one event per decision rather than one event per request.
-- **A stable, versioned schema** (JSONL works well) lets you evolve fields over time without breaking older records; the [NIST AI Risk Management Framework](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) specifically calls out documented provenance and governance roles as part of trustworthy operation, which a versioned schema supports directly.
-- **Append-only storage**, whether that's a write-once bucket or a dedicated ledger database, keeps the auditor-facing read path separate from the write path entirely.
-- **Shared `request_id` values** let you cross-reference audit records with observability traces in tools like [MLflow's tracing](https://mlflow.org/llm-tracing) without merging the two stores, since observability data is short-lived and audit data is not.
+- Define a versioned record schema with the fields in the table above.
+- Trace every tool call, policy check, and approval in the same trace as the request.
+- Gate high-impact tools behind a recorded human approval.
+- Redact secrets and personal data before records leave the application.
+- Store audit records append-only, with separate writer and reader access.
+- Keep records for the longest retention period that applies to you.
+- Check a sample of traces for missing approvals or policy checks, every day.
+- Rehearse export and verification on a schedule.
 
-## Evidence tracing for agentic workflows
+## My take: log the approval, not just the answer
 
-Final-answer accuracy tells an auditor almost nothing about an agentic system. An agent can produce a correct-looking answer from a wrong retrieval, an unvalidated tool call, or a hallucinated intermediate step, and a pass or fail grade on the output alone hides all of that.
+If I could fix one thing in most agent audit setups I see, it would be approvals. Teams log prompts and responses in detail, then record the human sign-off in a separate ticket system, or not at all. When an auditor asks who approved an action, someone has to join two systems by timestamp. Put the approval on the trace, next to the action it approved.
 
-What actually helps is a trace graph that connects each claim in the output to the evidence behind it: retrieved documents, tool invocations, and validation steps, each as its own node. Research on evidence tracing and execution provenance describes this as a layered graph that lets a reviewer start at a claim and follow typed edges outward instead of reading a raw transcript end to end.
+The caveat: approval gates add delay and cost reviewer time. Gate only the actions with real external impact, and let low-risk reads and drafts run on their own. Gating everything trains reviewers to click "approve" without reading, and that is worse for oversight than no gate.
 
-To make that graph buildable, capture:
+## How does MLflow help you audit agent decisions?
 
-- **Retrieval document IDs** and content hashes for anything the model read before answering.
-- **Argument hashes for every tool call**, not just the tool name, so you can confirm exactly what was invoked.
-- **Validation outcomes** at each step, so a reviewer can see where a check passed or was skipped.
+[MLflow](https://mlflow.org/agent-tracing) is an open-source platform for tracing and evaluating agents. It covers the capture and review side of an audit trail:
 
-**Pro Tip:** _Give auditors a query interface that starts from a claim and returns its evidence chain, not a raw log dump they have to parse by hand._
+- **Tracing of agent steps.** Each LLM call, retrieval, and tool call becomes a span in one trace, with inputs, outputs, and timing. Traces can carry user and session IDs and custom tags, such as a case number.
+- **Redaction before data leaves your app.** [Span processors](https://mlflow.org/docs/latest/genai/tracing/observe-with-traces/masking/) registered with `mlflow.tracing.configure` run on the client, so sensitive values are masked before spans are sent to the server.
+- **Approvals and reviews on the trace.** `mlflow.log_feedback` attaches a human decision, with the reviewer's ID as the source, to the trace it applies to. The approval gate itself is your application code; `log_feedback` records the decision once it is made.
+- **Access control.** A self-hosted server can use [role-based access control](https://mlflow.org/docs/latest/self-hosting/security/role-based-access-control/), and [MLflow 3.17.0](https://github.com/mlflow/mlflow/releases/tag/v3.17.0) added fine-grained permissions for shared resources, including traces.
 
-## Retention, access control, and rehearsal for compliance teams
+```python
+import mlflow
+from mlflow.entities import AssessmentSource, AssessmentSourceType
 
-Technical controls only matter if the operational policy around them holds up. Retention windows should follow the longest applicable regulatory requirement for your sector rather than a single default, and the [NIST Generative AI profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10) treats periodic review and documented retention as core governance functions, not optional extras.
+mlflow.log_feedback(
+    trace_id=trace_id,
+    name="refund_approval",
+    value=True,
+    rationale="Order verified against invoice 4471",
+    source=AssessmentSource(source_type=AssessmentSourceType.HUMAN, source_id="reviewer_042"),
+)
+```
 
-1. **Set retention by the strictest applicable rule**, choosing the longer of two overlapping requirements when your sector has more than one.
-2. **Separate writer and reader credentials entirely**, so no single compromised account can both write and read the ledger.
-3. **Build a break-glass workflow** for emergency access, with every use logged, approved, and reviewed after the fact.
-4. **Rehearse the verification and export process** on a schedule, not just when an incident forces it.
-
-A verification procedure nobody has run in six months is a procedure that will fail exactly when you need it.
-
-## Developer checklist for shipping production audit logs
-
-Turning the architecture above into working code comes down to a short list of concrete steps:
-
-- **Define a minimal, versioned JSON schema** with the required fields from section two, and treat schema changes as reviewed, logged events.
-- **Emit at the request boundary and at every governance checkpoint**, always including a correlation ID.
-- **Implement inline redaction plus per-writer signing**, then anchor the chain head externally on a schedule.
-- **Add a verifier to CI** that fails the build if chain validation regresses, following the pattern in [lightweight audit trail implementations](https://pypi.org/project/llm-audit-trail/).
-- **Automate retention enforcement and log every read**, including who accessed what and when.
-- **Write an incident export procedure** before you need it, not during the incident.
-
-## How MLflow supports traceable, auditable LLM lifecycles
-
-We built MLflow as an open-source platform for managing the full lifecycle of GenAI and LLM applications, with particular depth in orchestrating and deploying AI agents under production-grade observability.
-
-- We provide deep [tracing of agentic reasoning](https://mlflow.org/ai-observability), capturing the retrieval, tool-call, and decision steps an auditor needs to reconstruct a claim's evidence path.
-- We run automated evaluation through LLM-as-a-judge frameworks, which gives teams a repeatable way to sample and score logged interactions rather than reviewing transcripts manually.
-- Our centralized AI Gateway handles prompt management and cross-provider governance, keeping policy decisions and versioning in one place.
-- Our [guides on observability](https://mlflow.org/articles/tags/role-of-observability-in-llm) document pipeline debugging patterns that double as implementation references for audit capture.
-
-## Prioritization for engineering and compliance leaders
-
-If we had to pick one place to start, it would be schema and capture fidelity, not retention policy. A perfect retention schedule over an incomplete schema still leaves gaps an auditor will find. Treat verification and access separation as engineering tasks with their own tests, not as paperwork bolted on afterward, and put chain verification into CI so a regression fails the build instead of waiting for an audit to surface it.
-
-> _— Kevin_
-
-## Get started with MLflow for audit-ready LLM observability
-
-We designed MLflow's tracing, evaluation, and governance primitives to match the capture fidelity and evidence-tracing patterns this guide walks through, so you are not building an audit pipeline from a blank file.
-
-![Mlflow](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726621079_mlflow.jpg)
-
-A good first step is reviewing our AI observability documentation alongside the [LLM tracing](https://mlflow.org/llm-tracing) guide, then running a small proof of concept against one production route. For teams auditing across multiple model providers at once, BabyLoveGrowth's multi-LLM audit tool is a useful complement for cross-model checks. Start at the MLflow homepage to find the docs that match your stack.
+MLflow's trace store is not a tamper-evident ledger. For records that must be provably unedited, export traces to append-only storage and apply the hash-chain and access controls described above. See [agent observability](https://mlflow.org/agent-observability) for how traces fit into monitoring.
 
 ## FAQ
 
-### What makes an audit log different from a debug log?
+### How do I audit AI agent decisions in regulated workflows?
 
-An audit log is long-retained, tamper-evident, and schema-stable, while a debug or observability log is short-lived and meant for troubleshooting. Mixing the two typically means your debug data gets purged before an audit ever needs it, or your audit store grows too large to query efficiently.
+Record each agent decision as one trace that links the request, the evidence used, every tool call, each policy check, and every human approval. Store the records append-only with separate writer and reader access, keep them for the required period, and review decisions by walking from the action back to its evidence.
 
-### Do audit logs need to store full prompts and responses?
+### What should an AI agent audit log include?
 
-Not by default. A tiered approach keeps correlation metadata and guardrail outcomes long-term while sampling or redacting full text, with field-level guidance recommending hashed placeholders instead of raw content wherever possible.
+Correlation IDs, the requester's identity, model and prompt versions, the evidence the agent read, every tool call with arguments and results, policy decisions, human approvals with approver identity, and the final real-world effect. Redact secrets and personal data before storage.
 
-### How do hash chains actually prove a log hasn't been altered?
+### How long do I need to keep AI agent logs?
 
-Each record's hash is computed from its content plus the previous record's hash, so changing or deleting any single entry breaks every hash after it. A replay verifier walks the full chain and flags exactly where the mismatch occurs.
+It depends on your sector and region. Under the EU AI Act, deployers of high-risk AI systems must keep automatically generated logs for at least six months unless other law sets a different period, and sector rules often require longer. Use the strictest rule that applies.
 
-### Can MLflow handle audit-grade tracing for agentic systems?
+### How do you prove an AI audit log has not been altered?
 
-MLflow provides tracing of agentic reasoning steps, including tool calls and retrieval context, through its observability tooling. Whether that tracing meets a specific regulatory bar still depends on how you configure retention and access controls around it.
+Write records to append-only storage, chain each record's hash to the previous record's hash, and store the latest hash in a separate system. A verifier that walks the chain shows where an edit or deletion happened.
 
-### How long should we retain LLM audit logs?
+### How is an agent audit trail different from an LLM log?
 
-Retention should follow the strictest regulatory requirement that applies to your sector, with tiered metadata often kept far longer than sampled content. The NIST AI Risk Management Framework treats documented retention policy as a core part of trustworthy Generative AI governance rather than a fixed number.
+An LLM log records prompts and responses. An agent audit trail records decisions and their effects: the tool calls the agent made, the checks that ran, the approvals given, and what changed in the real world as a result.
 
 ## Sources
 
+- [EU AI Act, Article 12: Record-keeping](https://artificialintelligenceact.eu/article/12/)
+- [EU AI Act, Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/)
+- [EU AI Act, Article 26: Obligations of deployers of high-risk AI systems](https://artificialintelligenceact.eu/article/26/)
+- [NIST AI Risk Management Framework (AI RMF 1.0)](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10)
 - [Audit Trails for Accountability in Large Language Models](https://arxiv.org/abs/2601.20727)
-- [AI RMF 1.0 for Generative AI (NIST)](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10)
-- [CVE-2026-15574 (example vulnerability advising redaction of secrets from logs)](https://nvd.nist.gov/vuln/detail/CVE-2026-15574)
 - [LLM audit logging: what to log, redact, and retain (AI Defense)](https://aidefense.dev/posts/llm-audit-logging-what-to-log/)
 
-## Recommended
+## Related reading
 
-- [LLM & Agent Observability](https://mlflow.org/genai/observability)
-- [Automatically find the bad LLM responses in your LLM Evals with Cleanlab](https://mlflow.org/blog/tlm-tracing)
-- [Setting Up LLM Observability Pipelines in 2026](https://mlflow.org/articles/setting-up-llm-observability-pipelines-in-2026)
+- [Agent tracing with MLflow](https://mlflow.org/agent-tracing)
+- [Setting Up LLM Observability Pipelines in 2026](/articles/setting-up-llm-observability-pipelines-in-2026)
+- [How to Evaluate LLM Output in Production Without Ground Truth](/articles/what-is-online-evaluation-in-ml-a-2026-guide)
