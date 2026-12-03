@@ -25,7 +25,7 @@ const faqs: {
   {
     question: "Is MLflow open source?",
     answer:
-      "Yes. MLflow is licensed under Apache 2.0 and backed by the Linux Foundation. The entire platform — LLM tracing, evaluation, prompt management, the AI Gateway, and the web UI — lives in the open-source repository. There is no separate closed-source edition, and no feature is unlocked by a license key.",
+      "Yes. MLflow is licensed under Apache 2.0 and backed by the Linux Foundation. The entire platform — LLM tracing, evaluation, prompt management, the AI Gateway, and the web UI — lives in the open-source repository.",
   },
   {
     question: "Can I self-host MLflow?",
@@ -64,7 +64,7 @@ const faqs: {
         <strong>artifact store</strong> (local filesystem by default; S3, GCS,
         or Azure Blob for production). All three are pluggable, so you can start
         on a single host and scale by swapping the stores. See the{" "}
-        <Link href={DOCS_SELF_HOSTING + "architecture/"}>
+        <Link href={DOCS_SELF_HOSTING + "architecture/overview"}>
           architecture documentation
         </Link>{" "}
         for details.
@@ -585,9 +585,9 @@ export default function SelfHosting() {
 
           <p>
             MLflow is 100% open source under the <strong>Apache 2.0</strong>{" "}
-            license and backed by the Linux Foundation. Every feature runs in
-            the server you host: there is no separate enterprise edition, and
-            nothing is unlocked by a license key.
+            license and backed by the Linux Foundation. Every feature — tracing,
+            evaluation, prompt management, and the AI Gateway — runs in the
+            server you host.
           </p>
 
           <p style={{ fontSize: "14px", color: "#6b7280" }}>
@@ -620,9 +620,7 @@ export default function SelfHosting() {
                 <a href="#architecture">How a deployment fits together</a>
               </li>
               <li style={{ marginBottom: "8px" }}>
-                <a href="#open-source">
-                  Open source, complete, no license keys
-                </a>
+                <a href="#open-source">Open source and complete</a>
               </li>
               <li style={{ marginBottom: "0" }}>
                 <a href="#faq">FAQ</a>
@@ -850,39 +848,24 @@ export default function SelfHosting() {
             start. As usage grows, point the backend store at a PostgreSQL
             cluster and the artifact store at object storage — your experiments,
             traces, and prompts move with you. The{" "}
-            <Link href={DOCS_SELF_HOSTING + "architecture/"}>
+            <Link href={DOCS_SELF_HOSTING + "architecture/overview"}>
               architecture documentation
             </Link>{" "}
             explains each component and its options in depth.
           </p>
 
           <h2 id="open-source" data-toc="Open source">
-            Open Source, Complete, No License Keys
+            Open Source and Complete
           </h2>
 
           <p>
             MLflow is developed in the open under the Apache 2.0 license and
-            backed by the Linux Foundation, with over 60 million monthly
-            downloads. When you self-host, you run the same server the rest of
+            backed by the Linux Foundation, with tens of millions of downloads
+            every month. When you self-host, you run the same server the rest of
             the community runs — tracing, evaluation, prompt management, the AI
             Gateway, workspaces, SSO, and role-based access control are all part
-            of the open source codebase. There is no feature matrix to audit and
-            no license key to renew.
+            of the open source codebase.
           </p>
-
-          <div className="info-box">
-            <p>
-              <strong>
-                If you would rather not operate it yourself, Databricks offers
-                managed MLflow
-              </strong>{" "}
-              as part of its platform — the same experiments, traces, and
-              prompts, run for you.{" "}
-              <Link href={DOCS_SELF_HOSTING}>
-                Read the self-hosting documentation →
-              </Link>
-            </p>
-          </div>
 
           <h2 id="faq">Frequently Asked Questions</h2>
 
@@ -916,7 +899,7 @@ export default function SelfHosting() {
               <Link href={DOCS_SELF_HOSTING}>Self-Hosting Documentation</Link>
             </li>
             <li>
-              <Link href={DOCS_SELF_HOSTING + "architecture/"}>
+              <Link href={DOCS_SELF_HOSTING + "architecture/overview"}>
                 MLflow Server Architecture
               </Link>
             </li>
