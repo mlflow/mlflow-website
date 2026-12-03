@@ -180,6 +180,10 @@ const config: Config = {
       {
         redirects: [
           {
+            from: "/open-source-llm-tracing",
+            to: "/self-hosting",
+          },
+          {
             // See https://slack.com/help/articles/201330256-Invite-new-members-to-your-workspace for how to create a new invite link
             from: "/slack",
             to: "https://join.slack.com/t/mlflow-users/shared_invite/zt-3585cbav7-2pDXIcSPyycbVd7s5E1E9w",

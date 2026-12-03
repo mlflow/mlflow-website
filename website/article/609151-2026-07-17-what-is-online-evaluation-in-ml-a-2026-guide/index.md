@@ -1,160 +1,160 @@
 ---
-title: "What Is Online Evaluation in ML: A 2026 Guide"
-description: "Discover what online evaluation in ML is and why it’s crucial for accurate model performance insights. Learn more in our 2026 guide!"
+title: "How to Evaluate LLM Output in Production Without Ground Truth"
+description: "How to evaluate LLM output in production with no reference answers: reference-free LLM judges, sampled traces, user feedback, and a small human-labeled set to keep judges honest."
 slug: what-is-online-evaluation-in-ml-a-2026-guide
 tags:
   [
     how to evaluate machine learning models,
-    types of online evaluation,
-    online machine learning assessment,
     online evaluation techniques,
     what is online evaluation ml,
-    benefits of online evaluation ML,
+    llm production evaluation,
+    evaluate LLM output without ground truth,
+    reference-free LLM evaluation,
+    production LLM evaluation,
   ]
-date: 2026-07-17
+date: 2026-12-01
 image: https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1784264009393_Data-scientist-analyzing-online-evaluation-metrics.jpeg
 ---
 
 ![Data scientist analyzing online evaluation metrics](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1784264009393_Data-scientist-analyzing-online-evaluation-metrics.jpeg)
 
-Online evaluation in machine learning is defined as the continuous, automated process of scoring model outputs against real-world production traffic after deployment, providing unbiased interventional estimates of true model performance. Unlike offline testing on static datasets, online evaluation captures what actually happens when real users interact with your model. This distinction matters enormously for production AI systems, where user behavior, network effects, and long-horizon outcomes routinely invalidate pre-deployment assumptions. Techniques like A/B testing, multi-armed bandits, and LLM-as-a-Judge scoring form the core toolkit for online machine learning assessment in 2026. Mlflow supports this workflow with production-grade tracing, automated scoring, and AI observability built for modern GenAI and agent deployments.
+To evaluate LLM output in production without ground truth, score sampled production traces with reference-free checks: LLM judges that grade relevance, safety, groundedness in the retrieved context, and adherence to guidelines you write once. Add cheap code checks and real user feedback, then keep the judges honest by comparing them against a small set of human labels every few weeks. None of these needs a "correct answer" for each request. Together they tell you when quality drops and which traces to look at first.
 
-## What is online evaluation in ML, and why does it matter?
+I wrote this because the question comes up in almost every production review I sit in. The offline eval set looks fine, real users ask things nobody wrote a reference answer for, and the team has no number to watch. This guide is for engineers who already ship an LLM app or agent and need that number.
 
-Online evaluation is the practice of measuring a deployed model's performance on live, randomized production traffic rather than on historical logs. The industry term for this practice is _interventional evaluation_, because you intervene in the system by assigning users to model variants and directly measuring the resulting outcomes. This contrasts with observational evaluation, which infers performance from logged data collected under a previous policy.
+## Why is there no ground truth for production LLM output?
 
-The core value of online evaluation is causal validity. [Offline evaluation relies](https://metricgate.com/blogs/online-evaluation-vs-offline-evaluation/) on logged observational datasets that are often biased by the decisions of the old policy. Online evaluation uses randomized traffic assignment to answer causal questions: does this new model actually produce better outcomes, or does it just look better on historical data?
+Production traffic is open-ended. Users ask new questions every day, and for most of them there is no single correct answer to compare against. Writing reference answers for live traffic does not scale, and by the time a labeler finishes, the traffic has moved on.
 
-For LLM and agent systems, this gap is especially wide. A retrieval model may score well on a curated benchmark but fail silently when users ask questions the benchmark never anticipated. Online evaluation catches those failures in production, where they actually matter.
+That rules out reference-based metrics such as exact match, BLEU, or an "is this equivalent to the expected answer" judge. What is left are signals that judge the output on its own terms, against the input, the retrieved context, or a written policy.
 
-## What are the main techniques used in online evaluation for ML?
+## What can you measure when there is no reference answer?
 
-Three methods dominate online evaluation practice: A/B testing, multi-armed bandits, and interleaved ranking experiments. Each trades off differently on bias, speed, cost, and complexity.
+You can measure five kinds of reference-free signal. Each one catches a different failure, and none of them needs a labeled answer per request.
 
-![Hands typing and taking notes on evaluation techniques](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1784264017223_Hands-typing-and-taking-notes-on-evaluation-techniques.jpeg)
+| Signal                       | What it catches                                   | Example check                                           | Cost per trace  |
+| ---------------------------- | ------------------------------------------------- | ------------------------------------------------------- | --------------- |
+| Reference-free LLM judge     | Off-topic, unsafe, or policy-breaking answers     | "Does the response address the user's question?"        | Medium          |
+| Groundedness against context | Hallucinations in RAG answers                     | "Is every claim supported by the retrieved documents?"  | Medium          |
+| Code and heuristic checks    | Format breaks, empty answers, leaked PII, latency | JSON schema validation, regex for emails, length limits | Very low        |
+| User feedback                | Answers users found unhelpful                     | Thumbs up or down, edits, retries, escalations          | Free to collect |
+| Human review of a sample     | Judge drift and failures no automated check sees  | A reviewer labels 50 to 100 traces against a rubric     | High            |
 
-**A/B testing** assigns users randomly to a control group (existing model) and a treatment group (new model). You measure a direct reward signal, such as click rate, task completion, or user rating, and compare the two groups. A/B testing is the gold standard for causal inference because randomization eliminates confounding. The tradeoff is time: you need sufficient traffic to reach statistical power before drawing conclusions.
+The judge rows do most of the work. Code checks are the cheapest filter, so run them on every trace. User feedback is the closest thing to ground truth you will get, but it is sparse and skewed toward unhappy users. Human review is the anchor that tells you whether the automated signals still mean what you think.
 
-**Multi-armed bandits** adapt traffic allocation dynamically. Instead of a fixed 50/50 split, bandit algorithms like Thompson Sampling or Upper Confidence Bound shift more traffic toward the better-performing variant as evidence accumulates. This reduces regret (the cost of showing users a worse model) but introduces correlation between assignment and outcome, which complicates causal interpretation.
+## Which LLM judges work without ground truth?
 
-**Interleaved ranking** is specific to ranking and recommendation systems. Both models produce ranked lists, which are merged and shown to a single user. The model whose items get more clicks wins. Interleaved experiments detect quality differences with far less traffic than A/B tests, but they require a ranking context and careful debiasing.
+Judges that grade the output against the input, the retrieved context, the tool calls, or a fixed policy work without ground truth. Judges that compare the output to an expected answer do not.
 
-| Method              | Causal validity | Speed to decision | Cost   | Complexity |
-| ------------------- | --------------- | ----------------- | ------ | ---------- |
-| A/B testing         | High            | Slow              | Medium | Low        |
-| Multi-armed bandit  | Medium          | Fast              | Medium | High       |
-| Interleaved ranking | Medium          | Very fast         | Low    | High       |
+MLflow's [built-in judges](https://mlflow.org/docs/latest/genai/eval-monitor/scorers/llm-judge/predefined/) are a useful reference, because the docs mark which ones need ground truth. These need none:
 
-![Comparison of online evaluation methods in ML](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1784264536852_Comparison-of-online-evaluation-methods-in-ML.jpeg)
+| Judge                   | What it evaluates                                       | Needs a trace? |
+| ----------------------- | ------------------------------------------------------- | -------------- |
+| `RelevanceToQuery`      | Does the response address the user's input?             | No             |
+| `Safety`                | Does the response avoid harmful or toxic content?       | No             |
+| `Fluency`               | Is the response grammatical and natural?                | No             |
+| `Completeness`          | Does the response address every question in the prompt? | No             |
+| `RetrievalGroundedness` | Is the response grounded in the retrieved documents?    | Yes            |
+| `RetrievalRelevance`    | Are the retrieved documents relevant to the request?    | Yes            |
+| `ToolCallCorrectness`   | Are the tool calls and arguments right for the request? | Yes            |
+| `ToolCallEfficiency`    | Did the agent avoid redundant tool calls?               | Yes            |
 
-[Sampling between 1–10%](https://amplitude.com/explore/analytics/what-is-an-online-eval) of production traffic is standard practice for managing evaluation cost without sacrificing statistical power. That sampling rate keeps compute bills predictable while still surfacing meaningful signal.
+`Correctness`, `Equivalence`, and `RetrievalSufficiency` need expected facts or answers, so leave them for your offline set. For multi-turn chat, session-level judges such as `UserFrustration` and `ConversationCompleteness` score whole conversations and also need no reference.
 
-**Pro Tip:** _Start with 5% sampling and a fixed A/B split for your first online evaluation. Once you understand your traffic variance and effect sizes, graduate to adaptive methods like bandits._
+A guidelines judge fills the gap between generic and domain-specific quality. You write the policy once ("never quote a price; always link the refund page for refund questions") and the judge checks every sampled response against it. It is your product spec, written down, and it needs no expected answer per request.
 
-## How does online evaluation differ from offline evaluation?
+## How do you score production traces without slowing users down?
 
-The fundamental difference is data source. Offline evaluation uses a static, curated dataset collected under a previous policy. Online evaluation uses live, randomized traffic generated by the current experiment. That difference in data source creates a difference in what each method can validly measure.
+Score a sample of traces after they are logged, never inline with the request. Scoring [5% to 20% of traces](https://amplitude.com/explore/analytics/what-is-an-online-eval) with an LLM judge is a common range for keeping judge cost predictable while still getting a usable signal. Use a higher rate for low-traffic apps and for high-risk routes.
 
-Offline evaluation is observationally inferred and biased unless three assumptions hold: overlap (the old policy tried all relevant actions), no confounders (nothing else changed), and a correct reward model (your proxy metric actually reflects user value). When those assumptions break, offline estimates mislead you. Doubly robust estimators improve offline accuracy, but they cannot rescue the method when the old policy never explored new actions.
+In open-source MLflow, [automatic evaluation](https://mlflow.org/docs/latest/genai/eval-monitor/automatic-evaluations/) runs registered LLM judges on traces as they are logged to an experiment, with a sample rate and an optional filter string. Judges call a model through an [AI Gateway](https://mlflow.org/ai-gateway) endpoint:
 
-Online evaluation is unbiased by design because randomization handles confounding. The cost is higher: you expose real users to an unproven model, you need live infrastructure, and you wait for traffic to accumulate.
+```python
+import mlflow
+from mlflow.genai.scorers import RelevanceToQuery, Safety, ScorerSamplingConfig
 
-| Dimension       | Offline evaluation         | Online evaluation       |
-| --------------- | -------------------------- | ----------------------- |
-| Data source     | Historical logs            | Live randomized traffic |
-| Causal validity | Conditional on assumptions | Unbiased by design      |
-| Cost            | Low                        | Medium to high          |
-| Speed           | Fast                       | Slow to medium          |
-| Risk to users   | None                       | Exposure to worse model |
-| Best for        | Screening and regression   | Deployment decisions    |
+mlflow.set_experiment("support-agent-prod")
 
-Online evaluation is mandatory when your model explores new actions not covered by old logs, when network effects mean one user's experience affects another's, or when outcomes play out over weeks rather than hours. Recommendation systems, conversational agents, and pricing models all fall into this category.
+relevance = RelevanceToQuery(model="gateway:/my-llm-endpoint").register(name="relevance")
+relevance.start(sampling_config=ScorerSamplingConfig(sample_rate=0.05))  # 5% of traces
 
-**Pro Tip:** _Use offline evaluation as a screening gate. Reject clearly bad models before they reach production. Reserve online tests for candidates that pass offline screening, since online tests are expensive and expose users to risk._
+safety = Safety(model="gateway:/my-llm-endpoint").register(name="safety")
+safety.start(sampling_config=ScorerSamplingConfig(sample_rate=1.0))  # every trace
+```
 
-## How do you implement online evaluation in AI and ML workflows?
+Two details from the docs matter in practice. When you create or enable a judge, it only scores traces that are at most one hour old, so it does not backfill your history. And changing a judge's settings does not re-score traces it already assessed. Plan your comparison windows around that.
 
-A production online evaluation pipeline has four components: trace logging, sampling, asynchronous scoring, and dashboard aggregation. Getting all four right is what separates a mature evaluation program from ad hoc spot checks.
+## How do you know the judge itself is right?
 
-- **Trace logging:** Every model request and response gets logged with a unique trace ID, timestamp, and relevant context. For LLM and agent systems, this means capturing the full prompt, completion, tool calls, and any retrieved documents. Mlflow's [production-grade tracing](https://mlflow.org/ai-observability) captures this data automatically for agentic workflows.
-- **Sampling:** Pull 1–10% of traces into your evaluation queue. The exact rate depends on your traffic volume and the cost of your scoring method. High-traffic systems can use 1%; lower-traffic systems may need 10% to accumulate enough samples for statistical confidence.
-- **Asynchronous scoring:** Apply your judge, whether an LLM judge, a heuristic rule, or a human rater, to sampled traces without blocking the user request. Evaluation runs asynchronously to avoid adding latency to the user experience. Mlflow's [LLM-as-a-Judge framework](https://mlflow.org/llm-as-a-judge) automates this scoring step for GenAI outputs.
-- **Dashboard aggregation:** Aggregate scores by model version, time window, and user segment. Set alerting thresholds so that a drop in quality score triggers an investigation before it becomes a user-facing incident.
+Check it against people. A judge is a model with its own biases: it can favor longer answers, miss domain errors, or drift when you change the judge model. Without ground truth in production, a small human-labeled sample is the only way to know the judge still agrees with you.
 
-[Confirmed production failures detected online](https://www.aievals.co/techniques/online-evaluation) should be promoted back into your offline regression dataset. This closes the offline-online gap over time and makes your pre-deployment gate progressively more predictive. A failure that slips through once should never slip through again.
+A routine that works:
 
-Cost control deserves explicit attention. Batch your scoring jobs to run during off-peak hours. Use cheaper, faster judges for routine scoring and reserve expensive LLM judges for flagged cases. Focus your highest-cost evaluation on the model outputs that matter most, such as those involving financial decisions or safety-critical responses.
+1. Every two to four weeks, pull 50 to 100 sampled traces, weighted toward ones the judge failed and ones users rated down.
+2. Have a domain expert label them against the same rubric the judge uses.
+3. Measure agreement between judge and human. If it drops, rewrite the judge instructions or align the judge to the human labels.
+4. Add every confirmed failure to your offline regression set, with the human label as its expected answer.
 
-## What are the key challenges in online evaluation, and how can you manage them?
+Step 4 is where production slowly earns ground truth. Each confirmed failure becomes a labeled test case, so your offline set grows from real traffic instead of guesses. In MLflow, human labels and end-user ratings are logged on the trace with [`mlflow.log_feedback`](https://mlflow.org/docs/latest/genai/tracing/collect-user-feedback/), next to the judge scores, and [judge alignment](https://mlflow.org/docs/latest/genai/eval-monitor/scorers/llm-judge/alignment/) can tune a judge from those labels. For a deeper look at calibration, see [LLM judge calibration](/articles/llm-judge-calibration).
 
-Online evaluation introduces risks and costs that offline testing does not. Understanding these challenges lets you design systems that capture the benefits while limiting the downsides.
+## Where do offline evaluation and A/B tests fit?
 
-- **Exposure risk:** Real users interact with an unproven model variant. Mitigate this by starting with a small treatment allocation (5% or less), setting automated kill switches that revert traffic if quality scores drop below a threshold, and excluding vulnerable user segments from experiments.
-- **Variance in estimates:** Online metrics are noisy. Small sample sizes produce wide confidence intervals that make it hard to distinguish a real effect from random fluctuation. Increase statistical power by running experiments longer, increasing sample size, or using variance reduction techniques like CUPED (Controlled-experiment Using Pre-Experiment Data).
-- **Sampling representativeness:** A 5% sample is only useful if it reflects the full distribution of user requests. Monitoring sample representativeness is critical. If your sampler over-represents certain query types, your quality scores will be biased toward those types.
-- **Compute cost:** Scoring every sampled trace with a large LLM judge is expensive. Batching evaluations, using smaller distilled models for routine scoring, and applying selective evaluation to flagged cases all reduce cost without sacrificing coverage.
+Offline evaluation and A/B tests still matter. They answer different questions from reference-free monitoring.
 
-**Pro Tip:** _Track the distribution of your sampled traces weekly. Compare it against the full traffic distribution using a statistical test like the Kolmogorov-Smirnov test. If the distributions diverge, your evaluation scores are no longer representative._
+| Method                    | Data                      | Needs ground truth?         | Answers                                   |
+| ------------------------- | ------------------------- | --------------------------- | ----------------------------------------- |
+| Offline evaluation        | Curated dataset           | Usually yes                 | "Did this change break known cases?"      |
+| Reference-free monitoring | Sampled production traces | No                          | "Is quality dropping on real traffic?"    |
+| A/B test                  | Randomized live traffic   | No, needs an outcome metric | "Does version B produce better outcomes?" |
 
-Asynchronous architecture is the single most important design decision for managing these challenges. By decoupling scoring from serving, you eliminate latency impact, gain flexibility to swap judges, and create a clean audit trail for every evaluation decision.
+Use offline evaluation as the gate before deploy. Use reference-free monitoring to watch quality after deploy. Use an [A/B test](https://metricgate.com/blogs/online-evaluation-vs-offline-evaluation/) when you have to choose between two versions on a business outcome such as task completion or escalation rate, because randomization is what makes the comparison causal. A/B tests are slow and need traffic, so most teams run them only for big changes.
 
-## Key Takeaways
+## What goes wrong, and how do you manage it?
 
-Online evaluation is the only method that provides causally valid, unbiased estimates of model performance on real user traffic, making it indispensable for production ML deployment decisions.
+Five problems show up in most production setups. Each has a cheap fix.
 
-| Point                                | Details                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Online evaluation is interventional  | It uses randomized traffic assignment to answer causal questions, not observational inference from logs.  |
-| Sampling keeps costs manageable      | Running judges on 1–10% of traces balances statistical power against compute cost.                        |
-| Offline and online are complementary | Use offline screening to reject bad models early; use online tests to make final deployment calls.        |
-| Asynchronous pipelines are required  | Scoring must run off the critical path to avoid adding latency to user requests.                          |
-| Failures feed future offline tests   | Promoting confirmed production failures into regression datasets closes the offline-online gap over time. |
+- **The sample is not representative.** If your sampler over-represents one route or query type, every score is biased toward it. Compare the sampled traffic to the full traffic each week, and use filter strings to over-sample high-risk routes on purpose.
+- **Judge cost grows with traffic.** Run cheap code checks on every trace, a fast judge on the sample, and an expensive judge only on flagged traces.
+- **Scores are noisy.** Small daily samples swing. Alert on a trend over several days or on a large drop, not on one bad hour.
+- **Judges agree with themselves.** Using the same model family as both app and judge can hide shared blind spots. The human-labeled sample is what catches this.
+- **Feedback is sparse and skewed.** Most users never click a rating. Treat thumbs down as a pointer to traces worth reading, not as a quality rate.
 
-## Why I think teams underestimate online evaluation until it's too late
+## My take: start with groundedness and one guideline
 
-Most teams I have worked with treat online evaluation as a nice-to-have. They run thorough offline benchmarks, feel confident in their results, and ship. Then they discover that their model fails on a class of user queries that never appeared in the training or evaluation data. The offline benchmark looked great because it was built from the same distribution as the training data. The real world had other ideas.
+If I could add only two checks to a production RAG app tomorrow, I would add a groundedness judge on every sampled trace and one guidelines judge for the rule that would embarrass the team most if broken. Hallucinated claims and policy breaks are the failures users screenshot. Relevance and fluency scores rarely move enough to act on.
 
-The uncomfortable truth is that practitioners over-rely on offline evaluations despite fundamental limitations that only online testing can overcome. Offline evaluation is fast and cheap, which makes it seductive. But cheap evaluation that gives you the wrong answer is not actually cheap.
+The caveat: this order is wrong for agents that mostly call tools. There, a tool-call judge finds more real bugs than a groundedness judge does, because the answer is often right while the path to it is wasteful or wrong. Pick the judge that matches how your app actually fails, and let the human-labeled sample tell you if you picked badly.
 
-What I have found works in practice is treating offline and online evaluation as two stages of a single pipeline, not two separate philosophies. Offline screening eliminates the obvious failures. Online testing validates the survivors against real user behavior. The teams that do this well also close the loop: every failure caught online becomes a new offline test case. Over time, their offline benchmark gets better at predicting online performance, and the gap between the two narrows.
+## How does MLflow support evaluation without ground truth?
 
-The future of this practice points toward tighter integration between evaluation and observability. Tools that trace every agent reasoning step, score outputs automatically, and surface quality regressions in real time will make online evaluation less of a special project and more of a continuous background process. That shift is already underway, and the teams building that infrastructure now will have a significant advantage.
+[MLflow](https://mlflow.org/genai) is an open-source platform for tracing, evaluating, and monitoring LLM apps and agents. Everything in this guide runs on a self-hosted MLflow server.
 
-> _— Kevin_
-
-## How Mlflow supports online evaluation for ML and LLM systems
-
-![https://mlflow.org](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726621079_mlflow.jpg)
-
-Mlflow is an open-source platform built for the full lifecycle of GenAI and LLM applications, and online evaluation is a first-class citizen in that lifecycle. The platform's AI observability tools provide deep tracing of agentic reasoning, capturing every prompt, completion, tool call, and retrieved document in production. That trace data feeds directly into sampling and scoring pipelines.
-
-Mlflow's LLM-as-a-Judge evaluation framework automates asynchronous scoring of production outputs against configurable quality criteria. Teams can apply built-in judges or define custom rubrics using Mlflow's [evaluation criteria resources](https://mlflow.org/articles/tags/criteria-for-llm-assessment). The [Mlflow GenAI platform](https://mlflow.org/genai) ties these capabilities together into a unified workflow, from agent engineering through deployment and continuous monitoring.
+For this workflow it provides [tracing](https://mlflow.org/llm-tracing) of prompts, retrieved documents, and tool calls; built-in reference-free judges and custom judges; automatic evaluation of sampled production traces; feedback logging for users and reviewers on the same trace; and judge alignment from human labels. For the broader monitoring picture, see [AI monitoring with MLflow](https://mlflow.org/ai-monitoring) and [LLM-as-a-judge](https://mlflow.org/llm-as-a-judge).
 
 ## FAQ
 
-### What is online evaluation in ML?
+### How do you evaluate LLM output in production without ground truth?
 
-Online evaluation in ML is the process of scoring a deployed model's outputs against live production traffic using randomized assignment to obtain unbiased, causal performance estimates. It is the standard method for validating model quality after deployment.
+Score a sample of production traces with reference-free checks: LLM judges for relevance, safety, groundedness in retrieved context, and adherence to written guidelines, plus code checks and user feedback. Then compare the judges against a small human-labeled sample every few weeks to make sure they still agree with people.
 
-### How does online evaluation differ from offline evaluation?
+### Can an LLM judge evaluate output without a reference answer?
 
-Offline evaluation uses static historical datasets and produces observationally inferred metrics that are biased unless strong assumptions hold. Online evaluation uses live randomized traffic and produces causally valid estimates by design.
+Yes. Judges that grade the response against the user's input, the retrieved documents, the tool calls, or a written policy need no reference answer. Judges that compare a response to an expected answer, such as correctness or equivalence judges, do need one and belong in offline evaluation.
 
-### What sampling rate should I use for online evaluation?
+### What sampling rate should I use for production LLM evaluation?
 
-Most production teams sample between 1–10% of traffic for online evaluation. The right rate depends on your traffic volume, the cost of your scoring method, and the statistical power you need to detect meaningful quality differences.
+A [common range is 5% to 20%](https://amplitude.com/explore/analytics/what-is-an-online-eval) of traces for LLM judges, while cheap code checks can run on every trace. Use the low end for high-traffic apps with expensive judges, and the high end, or 100%, for low-traffic apps and high-risk routes such as payments or medical answers.
 
-### When is online evaluation mandatory?
+### How do I check whether my LLM judge is accurate?
 
-Online evaluation is mandatory when your model explores new actions not present in historical logs, when network effects make offline assumptions invalid, or when outcomes unfold over long time horizons that offline datasets cannot capture.
+Have a domain expert label 50 to 100 sampled production traces against the judge's rubric and measure how often the judge agrees. If agreement drops, rewrite the judge instructions or align the judge to the human labels, then re-check.
 
-### How do I control the cost of online evaluation?
+### How is online evaluation different from offline evaluation?
 
-Batch your scoring jobs, use smaller or distilled LLM judges for routine cases, and apply expensive scoring selectively to flagged or high-stakes outputs. Sampling 1–5% of traces rather than scoring all traffic is the most direct cost control lever.
+Offline evaluation scores a fixed, curated dataset, usually with expected answers, and gates a deploy. Online evaluation scores live production traffic after deploy, usually without expected answers, and tells you when real-world quality changes.
 
-## Recommended
+## Related reading
 
-- [Integrating Evaluation into AI Workflows: 2026 Guide | MLflow](https://mlflow.org/articles/integrating-evaluation-into-ai-workflows-2026-guide)
-- [One post tagged with "evaluation methods for ai" | MLflow](https://mlflow.org/articles/tags/evaluation-methods-for-ai)
-- [One post tagged with "optimizing ai workflows" | MLflow](https://mlflow.org/articles/tags/optimizing-ai-workflows)
-- [One post tagged with "integrating evaluation into ai workflows" | MLflow](https://mlflow.org/articles/tags/integrating-evaluation-into-ai-workflows)
+- [LLM judge calibration](/articles/llm-judge-calibration)
+- [Integrating Evaluation into AI Workflows: 2026 Guide](/articles/integrating-evaluation-into-ai-workflows-2026-guide)
+- [LLM evaluation with MLflow](https://mlflow.org/llm-evaluation)
