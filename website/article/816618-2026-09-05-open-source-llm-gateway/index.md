@@ -1,184 +1,146 @@
 ---
-title: "Governance First: Open Source LLM Gateway, Audit Trails & Token Costs"
-description: "Engineering-first guide to running an open source LLM gateway with audit trails, token accounting, governance controls, and a compact rollout checklist."
+title: "Best Open-Source LLM Gateways in 2026: What to Compare"
+description: "The best open-source LLM gateway depends on your stack. Compare MLflow AI Gateway, LiteLLM, Portkey Gateway, and Apache APISIX on license, routing, guardrails, cost control, and tracing."
 slug: open-source-llm-gateway
 tags:
   [
     best open source ai gateways,
-    llm proxy vs gateway,
-    best llm proxies,
-    open source language model,
-    language model API gateway,
-    best open source LLM,
-    open source AI tools,
     open source llm gateway,
-    LLM deployment solutions,
-    how to use LLM gateway,
-    free LLM access,
+    best llm gateways,
     self-hosted ai gateway,
     open source llm proxy,
-    self hosted llm gateway,
-    best llm gateways,
+    llm proxy vs gateway,
+    best open source llm gateway,
   ]
-date: 2026-09-05
+date: 2026-12-04
 image: https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1788612085577_Engineer-monitoring-LLM-gateway-infrastructure.jpeg
 ---
 
+There is no single best open-source LLM gateway; pick by the stack you run. MLflow AI Gateway fits teams that also want tracing, evaluation, and budgets in the same open-source server. LiteLLM fits Python teams that need the widest provider coverage and per-key spend tracking. Portkey Gateway fits teams that want a light TypeScript gateway with retries, fallbacks, and guardrails. Apache APISIX fits platform teams that already run an API gateway and want to add LLM routing as plugins.
+
 ![Engineer monitoring LLM gateway infrastructure](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1788612085577_Engineer-monitoring-LLM-gateway-infrastructure.jpeg)
 
-An open-source LLM gateway is a unified API and control plane that routes and governs requests across multiple language model backends. Adopt one once you're calling more than one provider or model and need consistent routing, cost tracking, and centralized observability instead of scattered SDK calls. If governance and traceability matter to your team, an AI Gateway with strong open-source features is worth putting at the top of your shortlist.
+People ask me which gateway to self-host far more often than what a gateway is, so I rewrote this comparison around that question. The four projects below are all open source, actively maintained, and self-hostable. They differ in license details, runtime, and how much of the surrounding workflow (cost, guardrails, tracing) they cover.
 
----
+**Disclosure:** this page is published on mlflow.org, and its authors maintain MLflow. MLflow is listed first for that reason. The order is not a ranking, and every project is described against the same criteria.
 
-> **TL;DR:**
->
-> - An open-source LLM gateway handles multiple models with a unified API, routing requests and tracking tokens without requiring SDK rewrites.
-> - Essential infrastructure features include load balancing, failover, traffic control, and routing strategies, especially for high traffic and failure resilience.
-> - Security and governance rely on virtual API keys, audit logs, and policy enforcement to operate effectively in regulated environments.
-> - Successful deployment involves staged testing with canary routing, latency monitoring, and incident planning, prioritizing observability over simple routing.
-> - Integration with MLflow provides centralized audit trails, prompt versioning, and telemetry, facilitating compliant, manageable AI model orchestration.
+## What does an open-source LLM gateway do?
 
----
+An LLM gateway is a proxy between your applications and model providers. It gives every app one API, usually OpenAI-compatible, and handles provider keys, routing, retries, fallbacks, rate limits, and usage logs in one place. Apps stop holding raw provider keys, and you can swap a model without changing app code.
 
-## Table of Contents
+The gateway becomes important once you call more than one provider or model, or once several teams share the same provider accounts and you need to know who spent what.
 
-- [What Does an Open Source LLM Gateway Actually Do?](#what-does-an-open-source-llm-gateway-actually-do)
-- [Which Infrastructure Features Actually Matter in Production?](#which-infrastructure-features-actually-matter-in-production)
-- [Self-Hosted, Hosted, or Hybrid: Which Deployment Fits?](#self-hosted-hosted-or-hybrid-which-deployment-fits)
-- [How Do You Secure and Govern Gateway Traffic?](#how-do-you-secure-and-govern-gateway-traffic)
-- [What Should Your Evaluation Checklist Look Like?](#what-should-your-evaluation-checklist-look-like)
-- [What Does a Working Rollout Look Like End to End?](#what-does-a-working-rollout-look-like-end-to-end)
-- [Lessons From Deploying Gateways at Scale](#lessons-from-deploying-gateways-at-scale)
-- [Where MLflow Fits Into Your Gateway Checklist](#where-mlflow-fits-into-your-gateway-checklist)
-- [Sources](#sources)
+## Which open-source LLM gateways should you compare?
 
-## What Does an Open Source LLM Gateway Actually Do?
+The table compares the four gateways on the criteria that most often decide a self-hosted choice. Facts come from each project's repository and documentation, checked on 2026-12-01.
 
-Strip away the marketing and a gateway does three jobs: it presents one API surface, it decides where a request goes, and it keeps a record of what happened. Every open-source implementation worth evaluating builds on those three functions.
+| Criterion             | MLflow AI Gateway                                                             | LiteLLM                                               | Portkey Gateway                                             | Apache APISIX (AI plugins)                  |
+| --------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------- |
+| License               | Apache 2.0                                                                    | MIT, except the `litellm/enterprise/` directory       | MIT                                                         | Apache 2.0                                  |
+| Runtime               | Python, built into the MLflow server                                          | Python proxy server and Python SDK                    | TypeScript                                                  | Lua plugins on NGINX and etcd               |
+| OpenAI-compatible API | Yes, plus native passthrough for some providers                               | Yes                                                   | Yes                                                         | Yes, through `ai-proxy` plugins             |
+| Routing and fallbacks | Traffic splitting and fallback chains                                         | Load balancing, retries, fallbacks                    | Retries, fallbacks, load balancing, conditional routing     | `ai-proxy-multi` for multiple providers     |
+| Guardrails            | LLM-judge guardrails that block or sanitize                                   | Guardrails, configurable per project                  | Input and output guardrails in JSON configs                 | Prompt guard and content moderation plugins |
+| Cost control          | Usage tracking, budget alerts and limits (per process unless Redis is set up) | Virtual keys, per-project and per-user spend tracking | Usage analytics and cost tracking                           | Token-based `ai-rate-limiting`              |
+| Tracing               | Logged as MLflow traces when usage tracking is on for the endpoint            | Per-project logging settings                          | Logging and tracing marked as hosted or enterprise features | Standard APISIX logging and metrics plugins |
+| GitHub stars          | 29,000+ (mlflow/mlflow)                                                       | 64,000+                                               | 13,000+                                                     | 17,000+                                     |
 
-The most practical design decision a gateway makes is exposing an OpenAI-compatible façade. Your application code calls `/v1/chat/completions` the same way whether the request lands on GPT class models, Anthropic's Claude, or a self-hosted open-weight model like gpt-oss. That compatibility matters because it means you don't rewrite SDK integrations every time you swap a provider or add a fallback model. The gateway handles provider-specific authentication, request shaping, and response normalization behind that consistent contract.
+Star counts are a rough signal of community size, not quality. MLflow's count covers the whole MLflow project, not only the gateway.
 
-Beyond the façade, a gateway typically handles:
+## 1. MLflow AI Gateway
 
-- **Model routing** — directing a request to the correct backend based on the model name, a routing policy, or load conditions.
-- **Key management** — storing and rotating provider credentials so application code never touches raw API keys.
-- **Token accounting** — logging input and output tokens per request for cost attribution and budgeting.
-- **Streaming support** — passing server-sent events or chunked responses through without breaking the client's expectation of incremental output, a detail rooted in how [streaming semantics](https://docs.python.org/3/glossary.html) are defined at the protocol level.
-- **Function-calling compatibility** — preserving tool-call schemas so agents built against one provider's function-calling format keep working when routed elsewhere.
+[MLflow AI Gateway](https://mlflow.org/ai-gateway) is part of the [MLflow](https://github.com/mlflow/mlflow) open-source project (Apache 2.0, LF AI & Data Foundation). It runs inside the MLflow tracking server: `pip install 'mlflow[genai]'` and `mlflow server` start it, and it needs a SQL backend store, which the default SQLite setup provides.
 
-That last point trips up more migrations than teams expect. An agent framework that depends on structured tool calls will break silently if the gateway normalizes function-calling payloads inconsistently across providers.
+- **API:** an [OpenAI-compatible chat completions endpoint](https://mlflow.org/docs/latest/genai/governance/ai-gateway/endpoints/query-endpoints/), plus passthrough endpoints for OpenAI, Anthropic, and Google Gemini native APIs.
+- **Routing:** [traffic splitting and fallback chains](https://mlflow.org/docs/latest/genai/governance/ai-gateway/traffic-routing-fallbacks/) across providers.
+- **Guardrails:** [LLM-judge guardrails](https://mlflow.org/docs/latest/genai/governance/ai-gateway/guardrails/) that block or sanitize requests and responses. Guardrails on responses do not run on streaming requests.
+- **Cost:** [usage tracking](https://mlflow.org/docs/latest/genai/governance/ai-gateway/usage-tracking/) of requests, tokens, and cost, and [budget policies](https://mlflow.org/docs/latest/genai/governance/ai-gateway/budget-alerts-limits/) that alert or block when spend passes a daily, weekly, or monthly limit. Budget state is kept per gateway process unless you configure the Redis budget tracker.
+- **Tracing:** once you turn on usage tracking for an endpoint, its requests are logged as MLflow traces, next to your app's own traces and evaluations.
 
-## Which Infrastructure Features Actually Matter in Production?
+**Best fit:** teams that already use MLflow, or want gateway, tracing, evaluation, and prompt versioning in one self-hosted server. **Trade-off:** it is not a standalone binary. You run it as part of an MLflow server, and it supports a shorter list of providers natively, with LiteLLM as an optional add-on for the rest.
 
-A gateway that works in a demo and a gateway that survives a traffic spike are different animals. Before you commit to one, verify it handles the boring infrastructure work that becomes very not boring at 2 a.m.
+## 2. LiteLLM
 
-Start with load balancing and failover. A gateway should distribute requests across multiple API keys or backend instances, run health checks against each one, and automatically fail over when a provider returns errors or times out. Pair that with token-based rate limiting so one team's runaway batch job doesn't exhaust the shared quota for everyone else. Apache APISIX's open-source AI gateway plugins are a useful reference point here. They bundle [authentication, traffic control, load balancing, fallback, and token controls](https://apisix.apache.org/ai-gateway/) as standard, expected capabilities, not premium add-ons.
+[LiteLLM](https://github.com/BerriAI/litellm) is a Python SDK and proxy server that calls 100+ LLM providers in the OpenAI format. The repository is MIT-licensed, except for content in its `litellm/enterprise/` directory, which has a separate license.
 
-Routing strategy is where gateways start to diverge. Simple prefix-based routing, where the model name in the request maps directly to a backend, is fast and predictable but brittle when clients omit the model field or when you want cost-aware routing. Semantic routing goes further, using a cascade of heuristics, embedding similarity, and sometimes a lightweight classifier to pick the right model automatically. It's a genuinely useful pattern for multi-model fleets, but it comes with a cost.
+- **API:** OpenAI-compatible proxy, and a Python SDK for calling providers directly from code.
+- **Routing:** load balancing, retries, and fallbacks across deployments, including a router in the SDK.
+- **Guardrails:** guardrail support in the proxy.
+- **Cost:** virtual keys, and spend tracking per project and per user, with an admin dashboard.
+- **Tracing:** per-project logging settings in the proxy.
 
-![Prefix and semantic routing comparison](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1788612105154_Prefix-and-semantic-routing-comparison.jpeg)
+**Best fit:** Python teams that need the broadest provider coverage and per-key spend control. **Trade-off:** check which features you need sit in the `litellm/enterprise/` directory before you plan on them, and note that the reference AWS deployment in the README adds a database and a cache (Aurora and ElastiCache) to the proxy.
 
-Embedding-based routing checks can be CPU and IO intensive, so teams building semantic routing layers should load-test the added latency against tail-latency budgets before trusting it in a hot path. Teams building semantic routing layers should load-test the added latency against tail-latency budgets before trusting it in a hot path, since the accuracy gains can be offset by slower P99 response times.
+## 3. Portkey Gateway
 
-Observability primitives close the loop: request-level metrics, distributed tracing, and per-token cost data feed directly into whatever SLA or SLO your team commits to internally.
+[Portkey Gateway](https://github.com/Portkey-AI/gateway) is a lightweight, MIT-licensed gateway written in TypeScript. Its README describes routing to 1,600+ language, vision, audio, and image models.
 
-## Self-Hosted, Hosted, or Hybrid: Which Deployment Fits?
+- **API:** one OpenAI-style API across providers.
+- **Routing:** automatic retries, fallbacks, load balancing, and conditional routing, set through JSON configs.
+- **Guardrails:** input and output guardrails in the same configs.
+- **Cost:** caching, usage analytics, and an open-source model pricing database used for cost tracking.
+- **Tracing:** the README marks logging, tracing, and observability as hosted or enterprise features, so plan on another tool for traces.
 
-The self-hosted versus hosted decision comes down to three variables: how much control you need, how sensitive your latency budget is, and what compliance obligations you're carrying.
+**Best fit:** teams that want a small, fast gateway they can run at the edge with config-driven reliability rules. **Trade-off:** several features in the README are marked as enterprise-only. The README also announces a 2.0 pre-release that merges more of the enterprise gateway into open source, so check the current branch before you choose.
 
-Self-hosting a gateway puts it inside your own network perimeter, which matters if you're routing requests to on-prem inference or handling regulated data that can't cross a third-party boundary. You take on operational ownership: patching, scaling, and uptime become your problem. Hosted gateways trade that control for convenience. Platforms that aggregate hundreds of models behind a single REST API show how fast experimentation can move when someone else runs the infrastructure, but you inherit their latency, their outages, and their data-handling terms.
+## 4. Apache APISIX
 
-Most production teams land on a hybrid: a self-hosted gateway at the edge of their VPC, routing some traffic to cloud provider APIs and some to backends they control directly.
+[Apache APISIX](https://github.com/apache/apisix) is an Apache Software Foundation API gateway built on NGINX and etcd. It acts as an [AI gateway](https://apisix.apache.org/ai-gateway/) through plugins, under Apache 2.0.
 
-Connecting to self-hosted inference backends generally follows one of these patterns:
+- **API:** `ai-proxy` and `ai-proxy-multi` plugins route traffic to LLM providers through one interface.
+- **Routing:** `ai-proxy-multi` spreads traffic across several providers, on top of APISIX's general routing.
+- **Guardrails:** `ai-prompt-guard`, content moderation plugins, and an `ai-lakera-guard` plugin.
+- **Cost:** `ai-rate-limiting` limits traffic by tokens, and `ai-cache` caches responses.
+- **Tracing:** the same logging and metrics plugins APISIX uses for any API.
 
-1. **vLLM or TGI backend** — the gateway sends OpenAI-compatible requests to a vLLM server running an open-weight model. OpenAI's own gpt-oss models are [designed to be served this way](https://github.com/openai/gpt-oss?tab=readme-ov-file), and multi-framework projects like Qwen3 document vLLM, SGLang, and TensorRT-LLM as supported serving options.
-2. **Cloud provider API** — the gateway proxies to a managed endpoint, handling auth translation so your app code never sees the provider's native credential format.
-3. **Zero-trust overlay** — for air-gapped or multi-cloud setups, an overlay network lets the gateway reach inference nodes without opening inbound ports, which keeps health checks working across NAT boundaries.
+**Best fit:** platform teams that already run APISIX, or want one gateway for both APIs and LLM traffic. **Trade-off:** you assemble the AI features from plugins and run NGINX and etcd, which is more to operate than a single-purpose LLM proxy.
 
-**Pro Tip:** _If you're air-gapped or running across multiple cloud accounts, test your zero-trust overlay's health check latency before you assume failover will trigger fast enough to matter._
+## How do you choose the right open-source LLM gateway?
 
-## How Do You Secure and Govern Gateway Traffic?
+Answer four questions in order. Most teams have their answer by the third.
 
-Security on a gateway isn't a bolt-on. It's the difference between a routing tool and something you can actually run in a regulated environment.
+1. **What do you already run?** If you run MLflow, start with MLflow AI Gateway. If you run APISIX, add its AI plugins. Adding a new stateful service is the biggest cost of any gateway.
+2. **What runtime can you operate?** Python teams usually find LiteLLM or MLflow easier to debug. Edge and Node teams often prefer Portkey. NGINX-based platform teams already know APISIX.
+3. **Which features must be open source for you?** Check guardrails, spend tracking, and tracing against each project's license and enterprise boundaries, not its marketing page.
+4. **Where should gateway traffic be traced?** If you want gateway calls next to app traces and evaluations, pick a gateway that writes into your tracing backend, or export its logs there.
 
-Identity-based access control is the foundation. Instead of one shared API key floating around every service, a gateway should issue virtual keys scoped to a team, project, or environment, each carrying its own rate limits and model permissions. That scoping is what lets you enforce policy without micromanaging every request.
+Then run a short proof of concept: kill one backend mid-test to check failover, compare token counts with your provider invoice, and measure the latency the gateway adds at your p99.
 
-Centralized audit logging is the second pillar. Every prompt, every response, every routing decision should land somewhere queryable, both for debugging a bad output and for satisfying a compliance review months later.
+## My take: pick the gateway that removes a system, not one that adds one
 
-> Gateways are quietly turning into governance and compliance layers rather than pure routers. Identity-based access controls paired with centralized audit trails close a visibility gap that used to require stitching together logs from five different provider dashboards.
+The best gateway decision I have seen was a team that dropped a separate proxy and used the gateway built into the platform they already ran for tracing. They lost some provider coverage and gained one fewer service, one fewer database, and gateway calls next to every agent trace. The caveat: if you need a provider or routing rule your platform's gateway does not support, a dedicated gateway such as LiteLLM or Portkey is the right call, even if it means one more service.
 
-The capabilities to look for on a checklist:
+## FAQ
 
-- Virtual API keys with per-team or per-project scoping.
-- Immutable audit trails covering prompts, responses, and routing metadata.
-- A prompt registry with version history, so you can trace which prompt version produced a given output.
-- Automated evaluation, such as an LLM-as-a-Judge workflow, wired into the same telemetry pipeline.
-- Moderation and policy enforcement at the request layer, not left to each provider's own filters.
+### What is the best open-source LLM gateway?
 
-Apache APISIX's plugin ecosystem again illustrates the baseline: moderation, prompt policies, and auditing are treated as core gateway functions, not enterprise upsells bolted on later.
+It depends on your stack. MLflow AI Gateway suits teams that want tracing, evaluation, and budgets in the same server. LiteLLM suits Python teams that need broad provider coverage and spend tracking. Portkey Gateway suits teams that want a light TypeScript gateway. Apache APISIX suits teams that already run APISIX.
 
-## What Should Your Evaluation Checklist Look Like?
+### Is LiteLLM fully open source?
 
-Picking a gateway on vibes is how teams end up migrating twice. Run through a structured checklist before committing engineering time to any single option.
+Most of LiteLLM is MIT-licensed. Content in the repository's `litellm/enterprise/` directory is under a separate license, so check where the features you need live.
 
-1. **Confirm API compatibility.** Does it expose an OpenAI-compatible endpoint with full streaming and function-calling support, or will your SDK integrations need rewrites?
-2. **Verify failover behavior.** Kill a backend mid-test and confirm requests reroute without dropped connections.
-3. **Check cost tracking granularity.** Can you attribute token spend to a team, project, or individual request?
-4. **Audit the license.** Confirm it's genuinely permissive for your use case, not a source-available license with commercial restrictions.
-5. **Look at release cadence and community activity.** A gateway with no commits in six months is a liability, not a foundation.
-6. **Review security disclosure history.** How fast did maintainers patch the last reported vulnerability?
+### What is the difference between an LLM proxy and an LLM gateway?
 
-Once the checklist clears, run a proof of concept with a real testing plan: a smoke test to confirm basic routing, a load test to find your latency ceiling, and a failover drill to confirm the reliability claims actually hold.
+The terms overlap. A proxy usually means a thin layer that forwards requests in one API format. A gateway usually adds governance on top: keys, budgets, rate limits, guardrails, and usage logs for many teams.
 
-| Metric to track during POC | Why it matters                                                      |
-| -------------------------- | ------------------------------------------------------------------- |
-| P99 latency under load     | Reveals overhead the gateway adds versus calling providers directly |
-| Failover recovery time     | Confirms health checks and rerouting actually work under failure    |
-| Cost per request           | Establishes a baseline before scaling traffic                       |
-| Token accounting accuracy  | Validates that billing data matches provider invoices               |
+### Can I self-host MLflow AI Gateway?
 
-## What Does a Working Rollout Look Like End to End?
+Yes. MLflow AI Gateway is part of open-source MLflow under Apache 2.0. Install `mlflow[genai]` and run `mlflow server` with a SQL backend store, then configure endpoints and provider keys in the server.
 
-A reference architecture for most teams looks the same regardless of which gateway you pick: your application layer sends requests to the gateway, the gateway consults a secrets store for credentials, routes to one or more inference backends (self-hosted vLLM instances, cloud provider APIs, or both), and streams telemetry to an observability stack for tracing and cost accounting.
+### Do I need an LLM gateway if I only use one provider?
 
-Rolling that out safely follows a predictable sequence:
-
-- Run a local proof of concept with two backends, one hosted and one self-hosted, using weighted canary routing to validate both correctness and failover before adding anything more complex.
-- Move to an internal beta with a small set of real traffic, watching latency and error rates closely.
-- Shift to canary routing in production, sending a small percentage of live traffic through the new gateway while the rest stays on the old path.
-- Cut over fully once error budgets and latency numbers hold steady across a full traffic cycle, including peak load.
-
-**Pro Tip:** _Wire token-cost alarms into your incident response plan from day one. A misconfigured routing rule that silently sends everything to your most expensive model is a cost incident, not just a technical one, and it often goes unnoticed until the invoice arrives._
-
-Keep a runbook item for routing failures specifically: what alert fires, who gets paged, and what the rollback path looks like if a new backend starts failing health checks.
-
-## Lessons From Deploying Gateways at Scale
-
-![Lessons From Deploying Gateways at Scale — overview diagram](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1788612169449_Lessons-From-Deploying-Gateways-at-Scale-overview-diagram.jpeg)
-
-The most common blind spot we see is teams treating the gateway as a routing problem when it's actually an observability problem wearing a routing costume. Get the tracing and token accounting right first, and the routing logic mostly takes care of itself. Skip that step, and you'll spend months debugging cost spikes and latency regressions with no data to work from.
-
-The practical next step for most engineering teams is smaller than it sounds: instrument one workflow end to end before expanding to the rest of your stack. Observability debt compounds fast, and paying it down early is far cheaper than untangling it after three teams depend on an opaque pipeline.
-
-> _— Kevin_
-
-## Where MLflow Fits Into Your Gateway Checklist
-
-Everything on that evaluation checklist, from virtual API keys to prompt versioning to failover testing, maps directly onto what the [MLflow AI Gateway](https://mlflow.org/genai/ai-gateway) was built to handle. It gives you a governed, OpenAI-compatible entry point across providers with centralized audit trails, so the audit logging pillar from the security section isn't something you bolt on later.
-
-![Mlflow](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726621079_mlflow.jpg)
-
-Pair the gateway with [MLflow's prompt registry](https://mlflow.org/prompt-registry) to version and track prompts the way you'd version code, and layer in LLM-as-a-Judge evaluation to catch quality regressions before they reach production traffic. If token cost accounting is your biggest gap right now, the [AI observability tooling](https://mlflow.org/ai-observability) gives you the per-request telemetry that most self-built routing scripts never capture. For a side-by-side check on how routing decisions affect output quality across models, a tool like BabyLoveGrowth's multi-LLM audit can help you compare responses before you commit to a routing policy. Start with the [MLflow AI Gateway quickstart](https://mlflow.org/ai-gateway) and get one workflow instrumented this week.
+Often not at first. A gateway pays off when you add a second provider or model, need fallbacks, or need to track and limit spend across several teams or apps.
 
 ## Sources
 
-- [Open-Source AI Gateway for LLMs and AI Agents | Apache APISIX](https://apisix.apache.org/ai-gateway/)
-- [Python 3 glossary](https://docs.python.org/3/glossary.html)
-- [openai/gpt-oss](https://github.com/openai/gpt-oss?tab=readme-ov-file)
+- [MLflow AI Gateway documentation](https://mlflow.org/docs/latest/genai/governance/ai-gateway/)
+- [LiteLLM repository and license](https://github.com/BerriAI/litellm)
+- [Portkey Gateway repository](https://github.com/Portkey-AI/gateway)
+- [Apache APISIX repository](https://github.com/apache/apisix) and [AI gateway overview](https://apisix.apache.org/ai-gateway/)
 
-## Recommended
+## Related reading
 
-- [SOC 2 for LLM Apps: 9 Artifacts Auditors Sample First](https://mlflow.org/articles/soc-2-for-llm-apps)
-- [Introducing MLflow AI Gateway: Governed, Observable Access to LLMs](https://mlflow.org/blog/mlflow-ai-gateway)
-- [Harness Your OpenHands Agent with AI Observability and Governance](https://mlflow.org/blog/mlflow-openhands)
+- [MLflow AI Gateway](https://mlflow.org/ai-gateway)
+- [LiteLLM alternative](https://mlflow.org/litellm-alternative)
+- [Introducing MLflow AI Gateway](/blog/mlflow-ai-gateway)
