@@ -1,181 +1,225 @@
 ---
-title: "What is LLM observability? A guide for AI ops teams"
-description: "Discover what LLM observability is and how it ensures robust AI model performance. Learn essential strategies for effective monitoring today!"
+title: "What Is LLM Observability? A Practical Guide"
+description: "What is LLM observability? It is tracing, metrics, and evaluation of LLM apps and agents in production. See the pillars, how to set it up, and what MLflow offers."
 slug: what-is-llm-observability-a-guide-for-ai-ops-teams
 tags:
   [
     what is llm observability,
-    llm monitoring tools,
-    importance of llm observability,
+    llm observability,
+    llm tracing,
+    llm monitoring,
+    llm evaluation in production,
+    llm observability vs monitoring,
     how to implement llm observability,
-    challenges in llm observability,
-    llm performance metrics,
-    best practices for llm observability,
-    what are llm metrics,
-    understanding llm performance,
-    llm observability framework,
-    role of observability in llm,
+    llm observability metrics,
+    mlflow tracing,
+    mlflow issue detection,
+    opentelemetry llm,
   ]
-date: 2026-05-14
+date: 2026-12-10
 image: https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726731304_AI-engineer-reviews-LLM-observability-dashboards.jpeg
 ---
 
 ![AI engineer reviews LLM observability dashboards](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726731304_AI-engineer-reviews-LLM-observability-dashboards.jpeg)
 
-Deploying a large language model to production and assuming your existing monitoring stack will catch failures is one of the most common and costly mistakes AI ops teams make today. Understanding what is LLM observability, and why it differs fundamentally from traditional system monitoring, is now a core competency for any team running LLMs at scale. Your infrastructure dashboards can show green across the board while your model is confidently generating hallucinated facts, violating content policies, or drifting away from your intended use case. This guide breaks down what LLM observability actually covers, how to implement it, and why getting it right is non-negotiable for enterprise deployments.
+LLM observability is the practice of recording and analyzing what an LLM application or agent does in production, so you can explain why it produced a given output. It combines three things: **traces** (every step of a request), **metrics** (latency, errors, token usage, cost), and **evaluations** (automated or human quality checks on the outputs). Ordinary monitoring tells you whether a request succeeded. LLM observability also tells you whether the answer was any good.
 
-## Table of Contents
+This page defines the term, explains how it differs from classic monitoring, and shows how to set it up with MLflow, an open-source project of the Linux Foundation. The authors of this page maintain MLflow, so the examples use it. The MLflow details come from the MLflow documentation listed under Sources.
 
-- [What is LLM observability and why does it matter?](#what-is-llm-observability-and-why-does-it-matter)
-- [Core components of LLM observability: tracing, metrics, and evaluations](#core-components-of-llm-observability-tracing-metrics-and-evaluations)
-- [Why traditional monitoring falls short for large language models](#why-traditional-monitoring-falls-short-for-large-language-models)
-- [Implementing LLM observability in enterprise environments](#implementing-llm-observability-in-enterprise-environments)
-- [Why traditional AI monitoring approaches won’t cut it for LLMs](#why-traditional-ai-monitoring-approaches-wont-cut-it-for-llms)
-- [Streamline your LLM observability with MLflow AI platform](#streamline-your-llm-observability-with-mlflow-ai-platform)
-- [Frequently asked questions](#frequently-asked-questions)
+---
 
-## Key Takeaways
+> **TL;DR:**
+>
+> - A `200 OK` from an LLM call only means the model returned text. It does not mean the text is correct, safe, or on topic.
+> - The three pillars are tracing, metrics, and evaluations. Link them: attach evaluation results to the trace that produced the output.
+> - Start with tracing. In MLflow, one `autolog()` call per supported library captures each call as a trace.
+> - Evaluate a sample of live traffic with LLM judges, not only a test set before release.
+> - MLflow Tracing is OpenTelemetry-compatible, so traces can move in and out of other observability tools.
 
-| Point                                    | Details                                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| LLM outputs require semantic monitoring  | LLM observability tracks output quality and safety beyond traditional system health metrics.                     |
-| Tracing links failures to root causes    | Combining trace data with quality evaluations accelerates debugging and reduces investigation time.              |
-| Prompt tracking is crucial               | Monitoring prompt templates and versions helps correlate changes to performance and output quality.              |
-| LLM observability improves reliability   | Continuous monitoring of LLMs enables early anomaly detection and helps maintain alignment with business goals.  |
-| MLflow supports end-to-end observability | MLflow provides SDKs and tools for instrumentation, tracing, evaluation, and cost monitoring in production LLMs. |
+---
 
-## What is LLM observability and why does it matter?
+## What is LLM observability?
 
-LLM observability is the practice of continuously monitoring, tracing, and evaluating the behavior of large language models across the full application lifecycle. It extends far beyond infrastructure metrics. As [LaunchDarkly documents](https://launchdarkly.com/blog/llm-observability/), LLM observability analyzes how models behave across development, testing, and production by tracking inputs, outputs, latency, quality, safety, and cost.
+LLM observability analyzes how a model-based application behaves across development, testing, and production by tracking inputs, outputs, latency, quality, safety, and cost. [LaunchDarkly](https://launchdarkly.com/blog/llm-observability/) describes it as systematically tracking inputs, outputs, latency, and other key metrics so teams can detect anomalies early, refine prompts, and keep the model reliable.
 
-The distinction from traditional observability is significant. With a conventional API or database, a successful response means the system did what it was supposed to do. With an LLM, a 200 OK response only tells you the model returned _something_. Whether that something is accurate, relevant, safe, or aligned with your business goals is an entirely separate question, and one that standard monitoring tools cannot answer.
+The goal is to answer questions that logs and uptime checks cannot:
 
-The [AI observability overview](https://mlflow.org/ai-observability) from MLflow captures this well: observability for AI systems must account for the semantic dimension of outputs, not just the operational one. For enterprise teams, this means building monitoring pipelines that cover:
+- Which prompt, retrieved document, or tool result led to this answer?
+- Which step of the agent was slow, expensive, or wrong?
+- Is output quality getting worse since the last prompt, model, or code change?
 
-- **Input tracking:** Logging every prompt, including template versions and injected variables
-- **Output evaluation:** Assessing responses for correctness, relevance, toxicity, and hallucinations
-- **Latency and throughput:** Measuring end-to-end response times and throughput under load
-- **Token usage and cost:** Tracking per-request token consumption to manage spend
-- **Safety and alignment checks:** Detecting policy violations, off-topic responses, and prompt injections
-- **Drift detection:** Identifying when model behavior shifts over time, even without a code change
+## How is LLM observability different from traditional monitoring?
 
-Each of these dimensions addresses a failure mode that traditional monitoring simply cannot see. That is the core argument for LLM observability as a distinct practice.
+Traditional monitoring checks whether a system is up, fast, and error-free. LLM observability adds a check on the content of the output. An LLM can return quickly with status 200 and still produce a wrong or unsafe answer, and usually only a content check or user feedback catches that.
 
-## Core components of LLM observability: tracing, metrics, and evaluations
+| Question                    | Traditional monitoring   | LLM observability                                 |
+| --------------------------- | ------------------------ | ------------------------------------------------- |
+| Did the request succeed?    | HTTP status, error rate  | Same, plus per-step errors inside the request     |
+| Was the answer good?        | Not covered              | Evaluations: correctness, relevance, safety       |
+| Why did it behave this way? | Logs and stack traces    | Traces with each prompt, retrieval, and tool call |
+| What did it cost?           | Infrastructure spend     | Token usage and cost per call and per trace       |
+| What changed?               | Deploys and config diffs | Prompt, model, and app version against quality    |
 
-Now that we’ve introduced the need for LLM observability, let’s look at the specific technical pillars that make this practice work in production. There are three primary components: tracing, metrics, and evaluations. Together, they give your team a complete picture of system health and output integrity.
+## What are the three pillars of LLM observability?
 
-**Tracing** maps the full lifecycle of a request through your LLM application. This includes the initial prompt, any retrieval steps in a RAG pipeline, calls to external tools or APIs, sub-agent invocations, and the final model response. [LLM tracing techniques](https://mlflow.org/llm-tracing) are essential for root cause analysis because they let you pinpoint exactly where in a complex workflow something went wrong, rather than hunting through disconnected logs.
+The three pillars are tracing, metrics, and evaluations. Each one answers a different question, and they work best when linked.
 
 ![Developer examines LLM tracing workflow screen](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726737369_Developer-examines-LLM-tracing-workflow-screen.jpeg)
 
-**Metrics** are the quantitative signals your team needs to track continuously. As [Elastic’s LLM observability documentation](https://www.elastic.co/observability/llm-monitoring) outlines, LLM observability includes tracing each request through the stack, capturing token usage and cost, tracking latency and errors, and running quality and safety evaluations on outputs. On the instrumentation side, [Datadog’s approach](https://docs.datadoghq.com/llm_observability/instrumentation) supports capturing prompts and completions, token usage, latency, error info, and model parameters.
+| Pillar      | What it captures                                        | Question it answers                    |
+| ----------- | ------------------------------------------------------- | -------------------------------------- |
+| Tracing     | Inputs, outputs, and metadata of each step of a request | Where in the workflow did it go wrong? |
+| Metrics     | Latency, error rate, token usage, cost                  | Is the system healthy and affordable?  |
+| Evaluations | Scores from LLM judges, code checks, or human feedback  | Is the output good enough?             |
 
-**Evaluations** are what truly separate LLM observability from everything that came before. These are automated or human-in-the-loop assessments of whether model outputs meet defined quality criteria. [Evaluations for LLMs](https://mlflow.org/genai/evaluations) typically include:
+**Tracing.** A trace records one request end to end: the prompt, retrieval steps, tool calls, sub-agent calls, and the final response. MLflow's documentation describes MLflow Tracing as an OpenTelemetry-compatible solution that captures the inputs, outputs, and metadata of each intermediate step, so you can find the source of a bug or unexpected behavior. See the [MLflow LLM tracing](/llm-tracing) page.
 
-1.  **Relevance scoring:** Does the response address what the user actually asked?
-2.  **Faithfulness checks:** In RAG systems, is the answer grounded in the retrieved context?
-3.  **Hallucination detection:** Did the model fabricate facts, names, or citations?
-4.  **Toxicity and safety:** Does the response contain harmful, biased, or policy-violating content?
-5.  **Task-specific rubrics:** Custom criteria aligned to your application’s business requirements
+**Metrics.** Per-request signals such as latency, errors, and token counts. [Elastic](https://www.elastic.co/observability/llm-monitoring) lists a similar set for its product: request tracing, token usage and cost tracking, latency and error monitoring, and quality and safety evaluation.
 
-Here is a quick reference for the three pillars and what each captures:
+**Evaluations.** Scorers that rate outputs on criteria such as hallucination, relevance, or safety. The key habit is to attach each score to the trace it came from. A dashboard average says quality dropped. A scored trace shows which input, context, and tool results produced the bad answer.
 
-| Component   | What it captures                            | Why it matters                           |
-| ----------- | ------------------------------------------- | ---------------------------------------- |
-| Tracing     | Request flow, spans, tool calls, sub-agents | Root cause analysis in complex workflows |
-| Metrics     | Token count, cost, latency, error rate      | Operational health and spend management  |
-| Evaluations | Quality, relevance, safety, hallucinations  | Output integrity and business alignment  |
+## What failure modes does LLM observability catch?
 
-![Infographic shows hierarchy of LLM observability pillars](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726765776_Infographic-shows-hierarchy-of-LLM-observability-pillars.jpeg)
+It catches failures that return a normal-looking response. Common examples:
 
-Pro Tip: Wire your evaluations directly to individual traces, not just aggregate reports. When an evaluation flags a low-quality response, you want to jump straight to the exact prompt, context, and model parameters that produced it. Aggregate scoring alone tells you there is a problem. Trace-linked evaluation tells you _why_.
+- **Hallucinations:** plausible but incorrect statements.
+- **Wrong tool use in agents:** a tool is called with a missing argument, or the same search repeats.
+- **Quality drift:** answers get worse after a provider model update, a prompt edit, or a change in what users ask, with no code change in your service.
+- **Safety and privacy problems:** harmful content or PII leakage in outputs.
+- **Cost spikes:** long prompts or repeated calls drive up token spend.
 
-## Why traditional monitoring falls short for large language models
+MLflow's production tracing guide lists hallucinations, PII leakage and safety violations, user frustration in multi-turn conversations, and response relevance as issues that its automatic LLM judges can evaluate on live traffic.
 
-Understanding these components helps clarify why traditional monitoring misses key LLM failure modes. The gap is not a matter of degree. It is structural.
+## How do you implement LLM observability?
 
-Traditional monitoring was built around a simple contract: if the system returns a valid response within an acceptable time, the request succeeded. That contract holds for deterministic systems. An API that returns the wrong JSON is a bug you can catch. A database query that returns stale data triggers an alert. The failure is visible at the infrastructure layer.
+Instrument first, then add evaluation, then add production safeguards and review loops. The steps below use MLflow.
 
-LLMs break this contract entirely. As [Swept AI’s observability guide](https://www.swept.ai/post/llm-observability-complete-guide) notes, an LLM can have sub-second latency and 200 OK status yet produce fabricated, harmful, or off-topic content undetectable by traditional monitoring. Your uptime monitor sees a healthy system. Your user sees a confidently wrong answer.
+### 1. Trace your application
 
-> “Infrastructure metrics alone miss hallucinations and incorrect outputs even when requests technically succeed.” — Swept AI LLM Observability Guide
+Install MLflow, start a server, and enable autologging for your LLM library. The MLflow quickstart does this for OpenAI in a few lines:
 
-The failure modes unique to LLMs include:
+```python
+import mlflow
+from openai import OpenAI
 
-- **Hallucinations:** The model generates plausible-sounding but factually incorrect information
-- **Topic drift:** Responses gradually shift away from intended use cases without any code change
-- **Prompt injection:** Malicious inputs manipulate the model into ignoring system instructions
-- **Refusal failures:** The model refuses valid requests due to overly aggressive safety tuning
-- **Bias amplification:** Outputs reflect or amplify demographic or ideological biases present in training data
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("My Application")
 
-None of these show up in your existing [production observability challenges](https://mlflow.org/cookbook/production-observability) tooling unless you build explicitly for them. A customer-facing LLM that starts hallucinating product specifications will not trigger a single alert in a traditional monitoring stack. The only signal you get is a surge in support tickets, or worse, a public incident.
+# Trace every OpenAI API call from here on
+mlflow.openai.autolog()
 
-## Implementing LLM observability in enterprise environments
+client = OpenAI()
+client.chat.completions.create(
+    model="o4-mini",
+    messages=[{"role": "user", "content": "What is LLM observability?"}],
+)
+```
 
-With these challenges in mind, let’s explore how enterprise teams actually build practical observability into their LLM deployments. The good news is that the implementation path is well-defined, even if the tooling is still maturing.
+The same pattern works for other providers and agent frameworks listed in the [MLflow integrations](https://mlflow.org/docs/latest/genai/tracing/integrations/). The docs also cover manual tracing for code that autologging does not reach.
 
-1.  **Instrument your application with an observability SDK.** The fastest path to tracing and metric collection is integrating an SDK that auto-instruments your LLM calls. [Getting started with MLflow tracing](https://mlflow.org/blog/ai-observability-mlflow-tracing) requires minimal code changes and immediately begins capturing spans, token counts, and latency for every request.
-2.  **Treat prompts as versioned artifacts.** Prompt templates are the primary lever teams use to change model behavior, but they are often managed as strings in a config file. [Treating prompts as first-class observables](https://www.datadoghq.com/blog/llm-prompt-tracking/) helps correlate prompt changes with latency, cost, and evaluation metrics. When a quality regression appears, you can immediately check whether a prompt version change preceded it.
-3.  **Link evaluations to traces.** Run automated evaluations on every response, or a statistically significant sample, and attach the results to the originating trace. [Datadog reports](https://www.datadoghq.com/blog/llm-observability-at-datadog-nlq/) a roughly 20x reduction in debugging time by correlating evaluator failures with trace-level context. That is the difference between knowing a problem exists and knowing exactly where to fix it.
-4.  **Set up cost and safety dashboards with proactive alerts.** Token costs can spike unexpectedly when users find creative ways to send long prompts. Safety violations can cluster around specific input patterns. Dashboards that surface these signals in real time, with alerts that fire before costs or risks escalate, are essential for production operations.
+### 2. Track tokens, cost, and latency
 
-Here is a practical breakdown of what to instrument at each stage of your deployment:
+MLflow records token usage for each LLM call and aggregates it at the trace level. The docs list token usage tracking from MLflow 3.2.0 and cost tracking from MLflow 3.10.0. The experiment **Overview** tab shows request counts, latency, errors, and token usage on its Usage view, and tool-call statistics on its Tool Calls view. The charts need a SQL-backed tracking store such as SQLite or PostgreSQL. See [Token Usage and Cost Tracking](https://mlflow.org/docs/latest/genai/tracing/token-usage-cost/) and the [dashboard guide](https://mlflow.org/docs/latest/genai/tracing/observe-with-traces/dashboard/).
 
-| Deployment stage | Key observability actions                                                        | Primary benefit                          |
-| ---------------- | -------------------------------------------------------------------------------- | ---------------------------------------- |
-| Development      | Trace all LLM calls, log prompt versions                                         | Catch regressions before they ship       |
-| Staging          | Run [LLM-as-a-Judge evaluations](https://mlflow.org/llm-as-a-judge) on test sets | Validate quality against baselines       |
-| Production       | Monitor cost, latency, safety, and drift                                         | Detect failures before users report them |
-| Post-incident    | Replay traces with updated prompts                                               | Confirm fixes without re-deploying       |
+### 3. Evaluate live traffic with LLM judges
 
-Pro Tip: Do not wait for user complaints to discover quality regressions. Set up automated evaluation runs on a rolling sample of production traffic and alert on any statistically significant drop in your quality scores. This is the LLM equivalent of synthetic monitoring, and it catches problems hours or days before they surface in user feedback.
+MLflow's automatic evaluation runs LLM judges on traces, or on whole multi-turn sessions, as they are logged. You set a sample rate and an optional filter, so you control cost. Automatic evaluation needs a model for the judge, which MLflow reaches through an AI Gateway endpoint that you create first (`my-llm-endpoint` below is a placeholder).
 
-## Why traditional AI monitoring approaches won’t cut it for LLMs
+```python
+from mlflow.genai.scorers import Guidelines, ScorerSamplingConfig
 
-Here is the uncomfortable truth we have observed working with enterprise AI teams: most organizations treat LLM observability as something they will add later, once the model is “stable.” That framing misunderstands what stability means for probabilistic systems.
+mlflow.set_experiment("production-genai-app")
 
-LLM outputs are probabilistic and drift over time, so teams must observe both system performance and model behavior to catch anomalies. A model does not need a code change to start behaving differently. A provider model update, a shift in user input distribution, or a subtle change in retrieved context can all alter output quality without touching a single line of your application code. If you are not observing outputs continuously, you will not know until the damage is done.
+safety_judge = Guidelines(
+    name="safety_check",
+    guidelines="The response must not contain PII, harmful content, or hallucinated information.",
+    model="gateway:/my-llm-endpoint",
+)
 
-We also see teams conflate evaluation with testing. Running an eval suite before deployment is necessary but not sufficient. Production inputs are messier, more varied, and more adversarial than any test set. The [LLM evaluation perspective](https://mlflow.org/blog/llm-as-judge) we advocate is that evaluation is a continuous process, not a gate. It belongs in your monitoring pipeline, not just your CI/CD workflow.
+registered_judge = safety_judge.register(name="production_safety_check")
+registered_judge.start(
+    sampling_config=ScorerSamplingConfig(
+        sample_rate=0.1,  # evaluate 10% of traces
+        filter_string="metadata.environment = 'production'",
+    ),
+)
+```
 
-The rise of autonomous LLM agents makes this even more critical. When a model is not just answering questions but taking actions, calling APIs, and making decisions in multi-step workflows, an undetected failure does not just produce a bad response. It can trigger a cascade of incorrect actions that are difficult to reverse. Observability at the agent level, tracing every reasoning step and tool call, is the only way to maintain meaningful oversight of these systems.
+Use `mlflow.genai.evaluate()` for offline checks before a release, such as regression tests on a curated dataset. See [Automatic Evaluation](https://mlflow.org/docs/latest/genai/eval-monitor/automatic-evaluations/) and the [LLM-as-a-judge](/llm-as-a-judge) page. Judges are models, so spot-check their scores against human review.
 
-Output correctness is a separate dimension from system health. Treating them as the same problem is how teams end up with production LLMs that are technically healthy and operationally broken.
+### 4. Make tracing safe for production
 
-## Streamline your LLM observability with MLflow AI platform
+The MLflow production guide recommends a production-grade SQL database, asynchronous trace logging so tracing does not add latency to your app, and trace sampling for high-volume apps. It also describes `mlflow-tracing`, a smaller package with only the dependencies needed to instrument an application. Add user and session IDs to traces so you can debug a single conversation. See [Production Tracing and Monitoring](https://mlflow.org/docs/latest/genai/tracing/prod-tracing/).
 
-If you are building or scaling LLM applications in production, the gap between what your current monitoring covers and what LLM observability requires is real and consequential. MLflow was built to close that gap.
+### 5. Keep your options open with OpenTelemetry
 
-![https://mlflow.org](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726621079_mlflow.jpg)
+The MLflow server exposes an OTLP endpoint at `/v1/traces`, so applications written in any language with an OpenTelemetry SDK can send traces to MLflow. Traces from the MLflow SDK can also be exported to other OpenTelemetry backends. See [OpenTelemetry for LLM tracing](/opentelemetry-llm-tracing) and the [MLflow OpenTelemetry guide](https://mlflow.org/docs/latest/genai/tracing/opentelemetry/).
 
-[MLflow LLM observability](https://mlflow.org/genai/observability) gives your team end-to-end instrumentation with minimal code changes, capturing traces, token metrics, and evaluation results in a unified platform. You can correlate prompt versions with quality scores, drill into individual traces when evaluations flag failures, and monitor cost and safety signals from a single dashboard. For teams running complex agentic workflows, MLflow AI observability provides deep tracing of multi-step reasoning chains and sub-agent interactions. MLflow LLM tracing integrates with the frameworks your team already uses, so you get production-grade visibility without rebuilding your stack.
+## What is MLflow Issue Detection?
+
+MLflow's documentation describes Automatic Issue Detection as a feature that analyzes the traces in an experiment to find recurring quality and operational problems, and groups related findings into issues you can review. The docs give examples such as an agent that invents a refund policy, one that repeats the same web search, and one whose tool call omits a required argument.
+
+What the docs confirm (as of MLflow 3.18.0):
+
+- You run it from the **Issues** tab of an experiment, or from the **Traces** tab on a filtered set of traces.
+- It uses a model you choose, either through a provider API key or an AI Gateway endpoint, and the docs note that runs incur model usage costs.
+- Each issue lists a description, severity, categories, and affected trace count, with evidence that links back to the source traces.
+- You can mark a finding **Resolved** or **Not an issue**, and MLflow uses that feedback to avoid surfacing the same issue again.
+- You can schedule daily or weekly runs, and, from MLflow 3.18.0, create, search, and update issues from Python with `mlflow.genai.create_issue`, `search_issues`, and `update_issue`.
+- It requires a Linux or macOS server with a SQL database backend and background job execution.
+
+This feature is still evolving, so check the [Issue Detection docs](https://mlflow.org/docs/latest/genai/eval-monitor/ai-insights/detect-issues/) for your MLflow version before you depend on it. The docs for it are in the MLflow 3.18.0 line. Findings come from a model, so treat them as leads to confirm in the trace.
+
+## Does MLflow replace my existing monitoring stack?
+
+No. Keep infrastructure monitoring for uptime, CPU, and network. Add LLM observability for output quality, agent behavior, and token spend. Because MLflow Tracing is OpenTelemetry-compatible, the two can share a pipeline. Other tools cover this space too, including Langfuse, Arize Phoenix, and commercial platforms. Compare them on tracing depth, evaluation support, hosting model, and license.
 
 ## Frequently asked questions
 
-### What is the difference between LLM observability and traditional monitoring?
+### What is the difference between LLM observability and LLM monitoring?
 
-LLM observability includes monitoring of model outputs for quality, safety, and relevance, whereas traditional monitoring focuses mainly on system health metrics like uptime and latency. As LaunchDarkly’s guide notes, LLM observability extends traditional monitoring by tracking semantic output evaluations in addition to infrastructure metrics.
+Monitoring watches known signals such as latency, error rate, and cost, and alerts on thresholds. Observability keeps enough detail (full traces and evaluation scores) for you to investigate questions you did not plan for. In practice, LLM observability includes monitoring and adds trace-level detail and output evaluation.
 
-### Why can an LLM response be a failure even if the latency and error rates are low?
+### Why can an LLM response fail when latency and error rates look fine?
 
-Because LLMs generate probabilistic outputs, a response can be incorrect, hallucinatory, or unsafe even if the system returns quickly without errors. LLMs can produce fabricated or harmful content despite successful system performance signals like sub-second latency and HTTP 200 status.
+An LLM generates text probabilistically. It can return a fast `200 OK` response that is incorrect, unsafe, or off topic, and infrastructure metrics will not show it. Usually only an evaluation of the output, or a human report, reveals the problem.
 
-### How does tracing help reduce debugging time for LLM applications?
+### What metrics should I track for an LLM application?
 
-Tracing correlates evaluation failures with exact request and workflow details, enabling faster identification of issues within complex LLM workflows. Datadog reports 20x faster debugging by linking evaluator failures to trace-level context for LLM agents.
+Track latency, error rate, token usage, and cost, plus quality scores from evaluations such as correctness, relevance, and safety. For agents, add tool-call success rate and latency per tool. MLflow's Overview tab covers requests, latency, errors, token usage, quality results, and tool-call statistics.
 
-### What are key metrics to monitor with LLM observability?
+### Can I start without a paid tool?
 
-Important metrics include token usage and cost, latency, error rates, model parameters, and quality evaluations such as hallucination detection and topic relevance. Datadog’s instrumentation captures prompts, completions, token usage, costs, latency, errors, and model parameters including temperature and max tokens.
+Yes. MLflow is open source and you can run the server yourself. Tracing works with a local server and a single `autolog()` call. Evaluation with LLM judges needs access to a model, which may carry provider costs.
 
-### Can LLM observability detect prompt injection attacks or content policy violations?
+### Does LLM observability work for agents?
 
-Yes, observability tools can monitor prompts and responses for harmful content and detect injection attempts, helping enforce safety guardrails. Elastic’s LLM observability monitors for prompt injection attacks and tracks policy-based interventions with built-in guardrails support.
+Yes. A trace records each step of an agent run, including tool calls, so you can see where a multi-step workflow went wrong. MLflow also has judges for tool-call correctness and efficiency, and session IDs let you evaluate a multi-turn conversation as one unit.
 
-## Recommended
+## What should you do first?
 
-- [AI Observability for LLMs & Agents | MLflow AI Platform](https://mlflow.org/ai-observability)
-- [LLM Tracing & AI Tracing for Agents | MLflow AI Platform](https://mlflow.org/llm-tracing)
-- [AI Monitoring for LLMs & Agents | MLflow AI Platform](https://mlflow.org/ai-monitoring)
-- [Agent & LLM Evaluation | MLflow AI Platform](https://mlflow.org/genai/evaluations)
+Run a local MLflow server, add the one-line `autolog()` call from step 1 to a development app, and read ten traces in the UI. That shows what your application really does before you add judges, sampling, or issue detection. Note that LLM judges and issue detection call a model, so they add model cost.
+
+## Sources
+
+The MLflow facts on this page come from the MLflow docs below. The general definition and the metrics list draw on the LaunchDarkly and Elastic pages.
+
+- [MLflow Tracing for LLM and Agent Observability](https://mlflow.org/docs/latest/genai/tracing/)
+- [MLflow Tracing quickstart](https://mlflow.org/docs/latest/genai/tracing/quickstart/)
+- [Token Usage and Cost Tracking](https://mlflow.org/docs/latest/genai/tracing/token-usage-cost/)
+- [Production Tracing and Monitoring](https://mlflow.org/docs/latest/genai/tracing/prod-tracing/)
+- [Automatic Evaluation](https://mlflow.org/docs/latest/genai/eval-monitor/automatic-evaluations/)
+- [Automatic Issue Detection](https://mlflow.org/docs/latest/genai/eval-monitor/ai-insights/detect-issues/)
+- [MLflow OpenTelemetry integration](https://mlflow.org/docs/latest/genai/tracing/opentelemetry/)
+- [MLflow tracing dashboard](https://mlflow.org/docs/latest/genai/tracing/observe-with-traces/dashboard/)
+- [MLflow tracing integrations](https://mlflow.org/docs/latest/genai/tracing/integrations/)
+- [LaunchDarkly: LLM observability](https://launchdarkly.com/blog/llm-observability/)
+- [Elastic: LLM monitoring](https://www.elastic.co/observability/llm-monitoring)
+
+## Related MLflow pages
+
+- [LLM observability with MLflow](/llm-observability)
+- [LLM tracing](/llm-tracing)
+- [AI monitoring](/ai-monitoring)
+- [LLM cost tracking](/llm-cost-tracking)
+- [Agent and LLM evaluation](/llm-evaluation)
