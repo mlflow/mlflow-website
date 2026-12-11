@@ -1,182 +1,234 @@
 ---
-title: "AI Agent Evaluations: A Developer's Practical Guide"
-description: "Unlock the secrets of effective agent evaluations in AI. Discover how to ensure reliability and performance in your AI systems today!"
+title: "What Is an AI Agent Evaluation Framework? Components and Options"
+description: "An AI agent evaluation framework is the dataset, graders, harness, and reporting that score an agent's full run. See the components, the options, and how to start."
 slug: ai-agent-evaluations-a-developers-practical-guide
 tags:
   [
-    agent performance assessment,
-    evaluating agent effectiveness,
+    what is an ai agent evaluation framework,
+    ai agent evaluation framework,
     agent evaluation,
-    agent review techniques,
-    performance metrics for agents,
-    agent evaluations,
-    how to evaluate agents,
-    agent feedback process,
-    agent appraisal methods,
-    agent evaluation criteria,
+    agent evaluation components,
+    agent evaluation harness,
+    agent graders,
+    how to evaluate ai agents,
+    capability and regression evals,
+    mlflow agent evaluation,
   ]
-date: 2026-05-21
+date: 2026-12-11
 image: https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1779354623872_Engineer-reviewing-agent-evaluation-dashboards.jpeg
 ---
 
 ![Engineer reviewing agent evaluation dashboards](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1779354623872_Engineer-reviewing-agent-evaluation-dashboards.jpeg)
 
-Agent evaluations are the difference between an AI system you trust in production and one that surprises you at the worst moment. Most teams reaching for [agent concepts](https://mlflow.org/articles/what-is-an-ai-agent-a-2026-professional-guide) assume that strong model benchmark scores translate directly into reliable agent behavior. They don't. A model that aces standard benchmarks can still hallucinate tool arguments, loop endlessly, or abandon a multi-step task midway. Effective agent evaluations require a fundamentally different approach, one that examines entire execution trajectories, tool decisions, and reasoning quality, not just final outputs.
+An AI agent evaluation framework is the set of parts that lets you score an agent the same way every time: a set of tasks, graders that score each run, a harness that runs the tasks and records every step, and reporting that shows whether a change helped or hurt. It scores the whole run, including tool calls, not only the final answer. This page explains each part, lists your options, and shows a small working example.
+
+**Last reviewed: December 11, 2026.**
+
+---
+
+> **TL;DR:**
+>
+> - An agent evaluation framework has five parts: tasks, graders, a harness, a record of every run (a trace), and results you can compare over time.
+> - Use code-based graders for what you can check exactly, model-based graders for open-ended quality, and human review to calibrate the model-based ones. Anthropic describes this three-way split.
+> - Keep two suites. Capability evals start with a low pass rate and give you something to improve. Regression evals should pass almost every time and catch backsliding.
+> - Your options are an evaluation platform, a mix of libraries, or a harness you build yourself. We list MLflow first because we maintain it; the order is not a ranking.
+
+---
 
 ## Table of Contents
 
-- [Key Takeaways](#key-takeaways)
-- [Agent evaluations: what they actually measure](#agent-evaluations-what-they-actually-measure)
-- [Core metrics for measuring agent performance](#core-metrics-for-measuring-agent-performance)
-- [Building a practical evaluation pipeline](#building-a-practical-evaluation-pipeline)
-- [Best practices that teams consistently overlook](#best-practices-that-teams-consistently-overlook)
-- [My honest take on agent evaluation in practice](#my-honest-take-on-agent-evaluation-in-practice)
-- [How MLflow supports your agent evaluation workflow](#how-mlflow-supports-your-agent-evaluation-workflow)
+- [What is an AI agent evaluation framework?](#what-is-an-ai-agent-evaluation-framework)
+- [What are the components of an agent evaluation framework?](#what-are-the-components-of-an-agent-evaluation-framework)
+- [What should the graders measure?](#what-should-the-graders-measure)
+- [How do capability evals differ from regression evals?](#how-do-capability-evals-differ-from-regression-evals)
+- [What are your options for an agent evaluation framework?](#what-are-your-options-for-an-agent-evaluation-framework)
+- [What does a minimal framework look like in code?](#what-does-a-minimal-framework-look-like-in-code)
+- [How do you keep the framework trustworthy?](#how-do-you-keep-the-framework-trustworthy)
+- [Where do you start?](#where-do-you-start)
+- [Sources](#sources)
 - [FAQ](#faq)
 
-## Key Takeaways
+## What is an AI agent evaluation framework?
 
-| Point                               | Details                                                                                                          |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Agent evals differ from model evals | Focus on full execution trajectories and tool use, not only whether a final answer is correct.                   |
-| Multi-dimensional metrics matter    | Track Task Success Rate, Tool Call Accuracy, Latency, and cost alongside output quality for a full picture.      |
-| Separate capability from regression | Run distinct eval suites to improve difficult tasks while preventing backsliding on existing functionality.      |
-| Automate with human calibration     | Automated LLM judges need continuous recalibration against human-labeled sets to stay reliable.                  |
-| Integrate evals into CI/CD          | Regression gates that block deployments on metric failures prevent silent degradations from reaching production. |
+An AI agent evaluation framework is a repeatable setup for testing an agent: it feeds the agent tasks, records what the agent does, grades the result, and reports scores you can compare across versions. The point is to replace "it felt better in my last five tries" with numbers from the same tasks and the same graders.
 
-## Agent evaluations: what they actually measure
+Agents need this more than plain models do. Anthropic defines an [evaluation harness](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) as "the infrastructure that runs evals end-to-end," and notes that when you evaluate an agent, you are "evaluating the harness and the model working together." A model check looks at one response. An agent check looks at a run: which tools the agent called, with what arguments, in what order, and what state it left behind.
 
-[Automated agent evaluations](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) feed inputs to AI agents, run the full execution, and grade the results. That sounds similar to standard model testing, but the scope is categorically different. When you evaluate a language model, you check whether a response is accurate, relevant, or safe. When you evaluate an agent, you check whether it correctly selected the right tool, constructed the right arguments, executed steps in the right order, recovered from intermediate failures, and reached the correct final state.
+Two ideas shape everything that follows:
 
-This distinction matters because [high model benchmark scores](https://developer.nvidia.com/blog/mastering-agentic-techniques-ai-agent-evaluation/) do not guarantee reliable agent behavior. An agent operating in a dynamic environment faces failure modes that benchmarks simply cannot surface:
+- **Score the outcome, not only the transcript.** Anthropic's example: a flight-booking agent may say "Your flight has been booked," but the outcome is whether a reservation exists in the database.
+- **Run each task more than once.** Model output varies between runs, so Anthropic runs multiple trials per task to get more consistent results.
 
-- **Tool call errors:** The model selects a valid tool but passes malformed arguments, causing silent failures downstream.
-- **Step inefficiency:** The agent completes the task but takes three times more steps than necessary, inflating cost and latency.
-- **Non-deterministic divergence:** The same input produces meaningfully different execution paths across runs, making stability hard to verify.
-- **Reasoning drift:** Intermediate reasoning looks plausible in isolation but accumulates errors across a multi-step workflow.
-- **State loss:** Long-running agents lose context between sessions and produce responses that contradict earlier decisions.
+If you want the related question of how evaluation differs from monitoring, read [AI agent evaluation vs observability](/articles/ai-agent-evaluation-vs-observability/).
 
-Each of these failure modes requires you to evaluate trajectory, not just output. That is the core principle separating agent performance assessment from traditional model evaluation.
+## What are the components of an agent evaluation framework?
 
-## Core metrics for measuring agent performance
+Anthropic's guide gives a shared vocabulary that most frameworks follow. Each term maps to a part you need to pick or build.
 
-Building a solid metrics framework starts with understanding what each layer of the agent's behavior tells you. We organize these into three tiers.
+| Component          | What it is                                                                                   | What you decide                                    |
+| ------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Task               | One test with defined inputs and success criteria                                            | Where cases come from; what counts as a pass       |
+| Trial              | One attempt at a task                                                                        | How many repeats per task                          |
+| Grader             | Logic that scores one aspect of the agent's performance                                      | Code, model, or human; how scores combine          |
+| Transcript (trace) | The complete record of a trial: outputs, tool calls, reasoning, intermediate results         | How you capture it and how long you keep it        |
+| Outcome            | The final state of the environment at the end of the trial                                   | What to check beyond the agent's own final message |
+| Harness            | The infrastructure that runs tasks, records every step, grades output, and aggregates scores | Build it or adopt one                              |
+| Suite              | A collection of tasks that share a broad goal                                                | Capability suite, regression suite, or both        |
 
-![Infographic showing hierarchy of agent metrics](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1779355559643_Infographic-showing-hierarchy-of-agent-metrics.jpeg)
+Source for every row: [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), Anthropic.
 
-### Tier 1: outcome metrics
+The transcript is the part teams skip most often. Without a recorded trace of each run, your graders only see the final answer. With one, they can check the path. [Tracing](https://mlflow.org/llm-tracing) is how most teams capture it.
 
-Task Success Rate (TSR) is your primary signal. It measures whether the agent completed the intended task end-to-end. A TSR below 80% on a capability eval suite signals fundamental gaps. A TSR below 95% on a regression suite signals backsliding. Those thresholds are different by design.
+## What should the graders measure?
 
-### Tier 2: trajectory metrics
+Pick graders per question you want answered. Anthropic groups agent graders into three types, each with its own trade-off.
 
-These metrics examine how the agent reached its outcome. [Comprehensive metrics track](https://github.com/harness/harness-evals) correctness, groundedness, safety, trajectory, and performance across every run. The most informative trajectory metrics are:
+| Grader type | Examples                                                                           | Strengths                                   | Weaknesses                                                             |
+| ----------- | ---------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
+| Code-based  | String match, outcome checks, tool-call checks, turns taken, token usage           | Fast, cheap, objective, reproducible        | Brittle to valid variations; lacks nuance                              |
+| Model-based | Rubric scoring, natural-language assertions, pairwise comparison, multi-judge vote | Flexible, scalable, handles open-ended work | Non-deterministic, costs more, needs calibration against human graders |
+| Human       | Expert review, spot checks, inter-annotator agreement                              | Gold-standard quality                       | Expensive and slow                                                     |
 
-1. **Tool Call Accuracy:** Percentage of tool invocations where both the selected tool and its arguments were correct.
-2. **Plan Adherence:** How closely the agent followed its intended execution plan versus improvising steps.
-3. **Step Efficiency:** Ratio of optimal steps to actual steps taken, penalizing unnecessary loops or redundant calls.
-4. **PII and Safety Flags:** Whether the agent leaked sensitive data or produced outputs violating safety constraints.
+Source: [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents).
 
-### Tier 3: operational metrics
+For agents, aim graders at four things:
 
-Operational metrics connect agent behavior to engineering economics. Latency per task, token cost per run, and infrastructure spend per 1,000 executions belong here. An agent that is highly accurate but costs 10x more per run than your budget allows is still a production problem.
+1. **The outcome.** Did the task end in the right state?
+2. **The tool calls.** Did the agent pick the right tool and pass correct arguments? Were calls redundant?
+3. **The conversation.** For multi-turn agents, did it answer every question and keep what the user said earlier?
+4. **Cost and speed.** Token use and turns taken are code-checkable from the transcript.
 
-| Metric category   | Examples                           | Grading method                |
-| ----------------- | ---------------------------------- | ----------------------------- |
-| Outcome           | Task Success Rate, Goal Completion | Deterministic or LLM-as-judge |
-| Trajectory        | Tool Call Accuracy, Plan Adherence | Deterministic (rule-based)    |
-| Reasoning quality | Response relevance, Groundedness   | LLM-as-judge                  |
-| Operational       | Latency, Token Cost, Safety flags  | Deterministic                 |
+[Anthropic also separates](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) two reliability metrics. pass@k is the chance of at least one correct answer in k attempts. pass^k is the chance that all k attempts succeed. Their example: an agent with a 75% per-trial success rate that runs 3 trials passes all three about 42% of the time. Use pass^k for customer-facing agents where users expect it to work every time.
 
-A well-designed evaluation framework also separates capability evals from regression evals. Capability evals start with low passing rates and target the hardest tasks you want the agent to eventually solve. Regression evals run near 100% pass rates and exist solely to prevent you from breaking what already works. Conflating these two suites is one of the most common agent appraisal method mistakes we see in practice.
+## How do capability evals differ from regression evals?
 
-## Building a practical evaluation pipeline
+[Capability evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) ask what the agent can do well. They should start at a low pass rate, aimed at tasks the agent struggles with, so you have something to climb. Regression evals ask whether the agent still handles everything it used to, and should pass nearly 100% of the time. A drop there means something broke.
 
-Theory becomes useful only when it runs in your CI/CD pipeline and surfaces real signal. Here is how to move from metrics to working infrastructure.
+Keep them as separate suites with separate alerts. [Anthropic adds](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) that capability evals with high pass rates can "graduate" into the regression suite. It also warns about saturation: an eval at 100% tracks regressions but gives no signal for improvement, so add harder tasks over time.
 
-![DevOps engineer examining pipeline evaluation results](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1779354619598_DevOps-engineer-examining-pipeline-evaluation-results.jpeg)
+## What are your options for an agent evaluation framework?
 
-**Start with automated evals during development.** Every time you change a prompt, swap a model version, or add a tool, your eval suite should run automatically. [Regression gates in CI/CD](https://www.braintrust.dev/articles/ai-agent-evaluation-framework) block deployments that fail per-metric thresholds, preventing stealth degradations from reaching production. Define thresholds per metric, not just for TSR. A deployment that maintains TSR while doubling latency still deserves a gate.
+You have three routes. The first option is our own project, so read the disclosure first.
 
-**Layer in production monitoring.** Development evals cover the scenarios you thought to write. Production monitoring covers everything else. [Automated evaluation can review 100% of interactions](https://docs.aws.amazon.com/connect/latest/adminguide/evaluations.html) using transcript analysis and natural language grading criteria, giving you aggregated dashboards that surface emerging failure patterns at scale.
+**Disclosure:** the authors of this page maintain MLflow, so MLflow is listed first. The order is not a ranking.
 
-**Handle long-running agents explicitly.** This is where most evaluation pipelines have gaps. [Long-running agents require](https://developers.googleblog.com/build-long-running-ai-agents-that-pause-resume-and-never-lose-context-with-adk/) durable state and evaluations that simulate idle-time delays. A test that injects a 48-hour pause between agent steps can catch hallucinations on resume that no context window check will find. Pre-seed session state in your test harness and verify the agent resumes correctly.
+1. **MLflow.** An open-source platform, Apache-2.0 licensed and backed by the Linux Foundation, that bundles the parts. Its [evaluation docs](https://mlflow.org/docs/latest/genai/eval-monitor/) cover running evaluations, judges and scorers, evaluation datasets, and CI/CD regression testing. It ships [built-in judges](https://mlflow.org/docs/latest/genai/eval-monitor/scorers/llm-judge/predefined/) including `ToolCallCorrectness` and `ToolCallEfficiency`, and session-level judges such as `ConversationCompleteness` and `UserFrustration`, which need session IDs on your traces. Fits when you want tracing, datasets, graders, and results in one server you can self-host. Less of a fit if you only need a handful of scripted checks: the LLM-based judges need a judge model configured, and the judges named here are marked experimental in the docs.
+2. **Other platforms and libraries.** [Langfuse](https://github.com/langfuse/langfuse) describes itself as an open-source AI engineering platform with agent observability and evals. [Arize Phoenix](https://github.com/Arize-ai/phoenix) describes itself as AI observability and evaluation. [DeepEval](https://github.com/confident-ai/deepeval) is an Apache-2.0 LLM evaluation framework. Other platforms, such as LangSmith and Braintrust, also cover evaluation. Tools differ on licensing, hosting, and which graders they include, so check each tool's own docs for current features. Our [comparison of agent evaluation frameworks](/top-5-agent-evaluation-frameworks/) puts several side by side.
+3. **A harness you build yourself.** Anthropic's guide shows what one must do: run tasks concurrently, record every step, grade outputs, and aggregate results. Fits when your environment is unusual, for example a custom sandbox. You own the maintenance, including dashboards and the history of past runs.
 
-- Set up an open-source evaluation harness that captures latency, token use, and cost per run alongside correctness scores.
-- Run multiple metric types per test including reliability, safety, similarity, and LLM-judged criteria so each run produces a complete diagnostic snapshot.
-- Use transcript logging to make every intermediate step reviewable. Tracing infrastructure that scores intermediate decision steps is non-negotiable for debugging failures in multi-step workflows.
-- Calibrate your LLM judges continuously. [Judge-human agreement targets of around 75%](https://vadim.blog/llm-as-judge) are the threshold at which recalibration becomes necessary, and verbosity bias and position bias are the most common culprits when scores drift.
+Questions that decide between them:
 
-**Pro Tip:** _When you discover a production failure, immediately convert it into a test case. This turns reactive debugging into an expanding eval suite that grows more protective over time._
+- Can it capture a full trace of each run, including tool calls?
+- Does it support code-based, model-based, and human grading together?
+- Can you replay the same dataset against two versions and compare?
+- Can it run in CI and block a release on a metric?
+- Where does the data live, and can you self-host?
 
-MLflow's [agent tracing tools](https://mlflow.org/llm-tracing) make it straightforward to capture this runtime metadata and integrate it with your broader evaluation pipeline.
+This page is for developers who already have an agent, or are building one, and need to decide how to score it. If you only evaluate single-turn model output, a simpler check is enough.
 
-## Best practices that teams consistently overlook
+## What does a minimal framework look like in code?
 
-Collecting metrics is the easy part. Keeping them trustworthy over months of active development requires discipline.
+This example uses MLflow 3.18.0. It maps to the parts above: a dataset (tasks), a traced agent (so tool calls are recorded), a code-based grader, and `mlflow.genai.evaluate` as the harness. Install it with `pip install mlflow==3.18.0`. The agent here is a stub so the example runs without an API key.
 
-### Calibrate your judges, not just your models
+```python
+import mlflow
+from mlflow.genai.scorers import scorer
 
-LLM-as-judge metrics are powerful, but LLM-as-judge agreement figures can be misleading without a ground-truth reference. Maintain a small human-labeled calibration set of 50 to 200 examples and re-run agreement checks every time you update your judge model or rubric. Skipping this step means you may be gating on noise rather than signal.
+# Tasks: inputs plus what a correct outcome looks like
+dataset = [
+    {"inputs": {"question": "Refund order 1042"}, "expectations": {"refund_issued": True}},
+    {"inputs": {"question": "Cancel order 1043"}, "expectations": {"refund_issued": False}},
+]
 
-### Avoid eval saturation
 
-Eval saturation occurs when a team optimizes so hard against a fixed eval suite that the agent learns to pass tests without generalizing. Rotate difficult capability eval examples regularly. Pull new cases from production transcripts. Keep your eval suite slightly ahead of your agent's current ability.
+# The agent under test, traced so each tool call is recorded
+@mlflow.trace(span_type="TOOL")
+def issue_refund(order_id: str) -> str:
+    return f"refunded {order_id}"
 
-**Pro Tip:** _Track capability evals and regression evals in separate dashboards with separate alerts. A sudden capability score drop deserves investigation; a sudden regression score drop demands immediate rollback._
 
-A few additional practices that separate mature evaluation programs from immature ones:
+@mlflow.trace(span_type="AGENT")
+def agent(question: str) -> str:
+    if "Refund" in question:
+        return issue_refund(question.split()[-1])
+    return "cancelled"
 
-- Log full agent transcripts for every eval run, not just pass/fail scores. You cannot debug what you cannot read.
-- When your agent handles diverse task types, use multiple grader types: deterministic for tool calls, LLM-based for reasoning quality, and rule-based for safety constraints.
-- Account for non-determinism by running each eval case multiple times and reporting mean and variance, not just point estimates. An agent with high variance is a production risk even at acceptable average TSR.
-- Align your [agent evaluation criteria](https://mlflow.org/genai/evaluations) with business goals, not just technical metrics. If your agent's job is to reduce support ticket resolution time, include that measurement directly in your eval pipeline.
 
-## My honest take on agent evaluation in practice
+# A code-based grader that checks the outcome
+@scorer
+def refund_matches(outputs, expectations) -> bool:
+    return outputs.startswith("refunded") == expectations["refund_issued"]
 
-_I've watched teams spend months fine-tuning model performance and then ship agents that fail embarrassingly in production on tasks the model theoretically handles well. The pattern is almost always the same: they evaluated the model but not the system._
 
-_What changed my perspective was seeing what happens when you treat proactive evaluation design as a first-class engineering activity. Instead of reactive debugging sessions, you get a growing library of test cases that encode every failure the agent has ever encountered. New engineers onboard faster. Regressions surface in minutes instead of days._
+results = mlflow.genai.evaluate(
+    data=dataset,
+    predict_fn=agent,
+    scorers=[refund_matches],
+)
+print(results.metrics)  # {'refund_matches/mean': np.float64(1.0)}
+```
 
-_That said, I want to be honest about automated LLM judges. Teams often over-rely on them because they produce numbers that feel precise. In my experience, those numbers drift without you noticing unless you are actively maintaining a human calibration set. I have seen evaluation dashboards that looked excellent for weeks while the agent quietly degraded on a task category the judge was systematically underscoring._
+Swap the stub for your real agent. To grade the path as well as the outcome, add the built-in judges `ToolCallCorrectness()` and `ToolCallEfficiency()` (both experimental) to `scorers`. They read the recorded trace, and they are LLM-based, so they need a judge model configured. For scoring traces you already have from production, follow [How to Evaluate an AI Agent Using Production Traces](/articles/evaluate-ai-agent-production-traces/).
 
-_The future of agent evaluations is moving toward tighter integration between tracing infrastructure, evaluation frameworks, and production monitoring. The teams winning right now are the ones treating their eval suite as a living product, not a one-time setup. That shift in mindset is worth more than any individual tool choice._
+## How do you keep the framework trustworthy?
 
-> _— Kevin_
+A framework can give confident numbers that are wrong. Anthropic's guide points to these habits:
 
-## How MLflow supports your agent evaluation workflow
+- **Read the transcripts.** Anthropic says you will not know whether graders work unless you read transcripts and grades from many trials.
+- **Calibrate model-based graders against human review.** Model-based graders are non-deterministic and need calibration against human graders. Vague rubrics produce inconsistent judgments. See [LLM-as-a-judge in MLflow](https://mlflow.org/llm-as-a-judge) for how judges are defined and aligned with feedback.
+- **Write unambiguous tasks.** Anthropic's test: two domain experts should independently reach the same pass/fail verdict on a task.
+- **Turn real failures into tasks.** If you are in production, look at your bug tracker and support queue and convert user-reported failures into test cases.
+- **Add evals to monitoring, not instead of it.** Anthropic lists production monitoring, user feedback, A/B testing, manual transcript review, and human evaluation alongside automated evals as parts of a complete picture.
 
-MLflow was built specifically to address the complexity that makes agent evaluation hard: multi-step reasoning, dynamic tool use, and the gap between development testing and production reality. The [MLflow GenAI platform](https://mlflow.org/genai) gives you deep tracing of agentic reasoning out of the box, so every tool call, token, and decision step is captured and reviewable.
+## Where do you start?
 
-![https://mlflow.org](https://csuxjmfbwmkxiegfpljm.supabase.co/storage/v1/object/public/blog-images/organization-30814/1778726621079_mlflow.jpg)
+Our advice: start with code-based graders, and add model-based judges only after you can read the transcripts and tell whether the judge is right.
 
-MLflow's [LLM-as-a-Judge evaluation](https://mlflow.org/llm-as-a-judge) framework lets you define custom rubrics and run automated grading at scale, with the calibration controls needed to keep judge reliability high over time. For production readiness, [AI observability tools](https://mlflow.org/ai-observability) connect development eval results to live monitoring, giving you a continuous signal rather than a snapshot. Whether you are [prototyping and evaluating agents](https://mlflow.org/blog/mlflow-autolog-claude-agents-sdk) rapidly or managing a mature agentic system, MLflow gives you the infrastructure to move from experimental to production-grade with confidence.
+Pick ten tasks you already check by hand before each release. Write what a correct outcome looks like for each, and run them with one code-based grader. Record a trace of each run. Once that works, add a model-based grader for the quality you cannot check exactly, and read its rationale on the lowest scores. Then move the tasks the agent always passes into a regression suite that runs on every change.
+
+For the MLflow route, start from the [MLflow evaluation docs](https://mlflow.org/docs/latest/genai/eval-monitor/) and the [LLM and agent evaluation overview](https://mlflow.org/genai/evaluations).
+
+## Sources
+
+- [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), Anthropic. Source for the component definitions, grader types, eval suites, and reliability metrics.
+- [Evaluating LLMs and Agents with MLflow](https://mlflow.org/docs/latest/genai/eval-monitor/), MLflow documentation.
+- [Built-in LLM Judges](https://mlflow.org/docs/latest/genai/eval-monitor/scorers/llm-judge/predefined/), MLflow documentation. Source for the tool-call and multi-turn judges and their experimental status.
+- [MLflow on GitHub](https://github.com/mlflow/mlflow) (Apache-2.0 license) and the [MLflow homepage](https://mlflow.org/) (Linux Foundation backing).
+- The code example ran against [MLflow 3.18.0](https://github.com/mlflow/mlflow/releases/tag/v3.18.0).
 
 ## FAQ
 
-### What is agent evaluation and why does it differ from model evaluation?
+### What is an AI agent evaluation framework?
 
-Agent evaluation measures end-to-end task execution across multi-step workflows, including tool call accuracy, plan adherence, and step efficiency. Model evaluation only checks whether individual responses are accurate or relevant.
+It is a repeatable setup for scoring an AI agent. It has tasks, graders, a harness that runs the tasks and records every step, and reporting that lets you compare versions. It scores the whole run, including tool calls and the final state, not only the last answer.
 
-### What metrics should I prioritize in agent performance assessment?
+### What are the components of an agent evaluation framework?
 
-Start with Task Success Rate as your primary outcome metric, then layer in Tool Call Accuracy, Step Efficiency, Latency, and Token Cost to get a full diagnostic picture of agent behavior.
+The main parts are tasks, trials, graders, transcripts or traces, outcomes, a harness, and suites of tasks. Anthropic's guide defines each of these terms.
 
-### How do I prevent regressions when updating my AI agent?
+### How is agent evaluation different from model evaluation?
 
-Use CI/CD regression gates that block deployments failing per-metric thresholds. Maintain a separate regression eval suite with near-100% pass rates to catch silent degradations before they reach production.
+A model evaluation checks a response. An agent evaluation checks a run: tool choice, arguments, order of steps, and the final state of the environment. Anthropic notes that when you evaluate an agent, you evaluate the harness and the model together.
 
-### How reliable are LLM-as-judge metrics for evaluating agent effectiveness?
+### What types of graders should I use?
 
-LLM judges are useful but require continuous calibration. Maintain a human-labeled validation set and target roughly 75% judge-human agreement as your reliability benchmark before trusting automated scores for gating decisions.
+Use all three where they fit. Code-based graders are fast and reproducible for exact checks. Model-based graders handle open-ended quality but need calibration against human review. Human graders are the gold standard but are slow and expensive.
 
-### How should I evaluate agents that run for extended periods?
+### What is the difference between capability evals and regression evals?
 
-Long-running agents need evaluation that simulates idle-time delays and verifies durable state recovery. Pre-seeded session state tests that inject multi-hour pauses can surface hallucinations on resume that standard evals will miss entirely.
+[Capability evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) start at a low pass rate and show what the agent can improve on. Regression evals should pass nearly 100% of the time and signal that something broke when they drop.
+
+### Do I need to build my own agent evaluation framework?
+
+Not always. You can adopt a platform that bundles tracing, datasets, and graders, combine libraries, or build a harness. Build your own when your environment is unusual enough that existing tools do not fit.
+
+### Does MLflow include an agent evaluation framework?
+
+MLflow includes evaluation APIs, built-in and custom judges, evaluation datasets, and tracing in one open-source project. The tool-call and multi-turn judges are marked experimental in the docs, so check the docs for your version.
 
 ## Recommended
 
-- [Rapidly Prototype and Evaluate Agents with Claude Agent SDK and MLflow | MLflow](https://mlflow.org/blog/mlflow-autolog-claude-agents-sdk)
+- [How to Evaluate an AI Agent Using Production Traces](/articles/evaluate-ai-agent-production-traces/)
+- [AI Agent Evaluation vs Observability](/articles/ai-agent-evaluation-vs-observability/)
+- [Top 5 Agent Evaluation Frameworks](/top-5-agent-evaluation-frameworks/)
 - [Structuring AI Evaluation and Observability with MLflow: From Development to Production | MLflow](https://mlflow.org/blog/structured-ai-eval)
-- [Your Agents Need an AI Platform | MLflow](https://mlflow.org/blog/agents-need-ai-platform)
-- [MLflow](https://mlflow.org/cookbook/agent-alignment-optimization)
