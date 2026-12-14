@@ -37,7 +37,6 @@ const quickComparisonRows: [string, string, string, string, string, string][] =
       "Elastic License 2.0 (ELv2)",
       "Proprietary",
     ],
-    ["PyPI Downloads", "30M+/mo", "15M+/mo", "65M+/mo ¹", "1M+/mo", "3M+/mo"],
     [
       "Integration",
       "60+ frameworks via OpenTelemetry",
@@ -185,10 +184,10 @@ export default function Top5AgentObservabilityTools() {
   return (
     <>
       <Head>
-        <title>Top 5 LLM and Agent Observability Tools in 2026 | MLflow</title>
+        <title>Top 5 Agent Observability Platforms in 2026 | MLflow</title>
         <meta
           name="description"
-          content="Compare the best agent observability tools for tracing, evaluation, and monitoring AI agents in production. See how MLflow, Langfuse, LangSmith, Arize Phoenix, and Braintrust stack up."
+          content="The top agent observability platforms in 2026 are MLflow, Langfuse, LangSmith, Arize Phoenix, and Braintrust. Compare tracing, evaluation, OpenTelemetry support, self-hosting, and data retention."
         />
         <style>{`
           @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
@@ -643,14 +642,18 @@ export default function Top5AgentObservabilityTools() {
         <Header />
 
         <div className="article-container">
-          <h1>Top 5 Agent Observability Tools in 2026</h1>
+          <h1>Top 5 Agent Observability Platforms in 2026</h1>
           <p className="subtitle">
-            AI agents are quickly becoming the default architecture for
-            production LLM applications. Multi-step reasoning, tool use,
-            planning, and autonomous decision-making introduce complexity that
-            makes traditional logging woefully inadequate. In this guide, we
-            compare the top five agent observability tools and help you choose
-            the right one for your team.
+            The top platforms for agent observability in 2026 are MLflow,
+            Langfuse, LangSmith, Arize Phoenix, and Braintrust. All five trace
+            LLM calls, tool calls, and retrieval steps. They differ in license,
+            self-hosting, OpenTelemetry support, and how far they go beyond
+            tracing into evaluation and governance. AI agents are quickly
+            becoming the default architecture for production LLM applications.
+            Multi-step reasoning, tool use, planning, and autonomous
+            decision-making introduce complexity that makes traditional logging
+            woefully inadequate. In this guide, we compare the top five agent
+            observability tools and help you choose the right one for your team.
           </p>
 
           <div className="tldr-box">
@@ -659,12 +662,11 @@ export default function Top5AgentObservabilityTools() {
               <strong>
                 <Link to="/">MLflow</Link>
               </strong>
-              , the most widely adopted open source AI engineering platform with
-              30M+ monthly downloads, is the top pick for teams who care about
-              trace data ownership and want a complete platform for building
-              production-grade agents. It covers observability, evaluation,
-              prompt optimization, and governance in one place, with no
-              enterprise paywalls.
+              , the open source AI engineering platform under the Apache 2.0
+              license, is our pick for teams who care about trace data ownership
+              and want a complete platform for building production-grade agents.
+              It covers observability, evaluation, prompt optimization, and
+              governance in one place, with no enterprise paywalls.
             </p>
             <p>
               <strong>Alternatives:</strong>{" "}
@@ -678,6 +680,14 @@ export default function Top5AgentObservabilityTools() {
               prototyping with non-technical stakeholders.
             </p>
           </div>
+
+          <p style={{ fontSize: "14px" }}>
+            <em>
+              Updated December 2026. Disclosure: this page is published on
+              mlflow.org, and its authors maintain MLflow. MLflow is listed
+              first for that reason; the order is not a ranking.
+            </em>
+          </p>
 
           <div
             style={{
@@ -753,10 +763,6 @@ export default function Top5AgentObservabilityTools() {
             Quick Comparison
           </h2>
           <QuickComparisonTable rows={quickComparisonRows} />
-          <p style={{ fontSize: "13px", marginTop: "-28px" }}>
-            ¹ LangSmith's PyPI count is inflated because it is an automatic
-            dependency of the <code>langchain</code> package.
-          </p>
 
           {/* ───── 1. MLflow ───── */}
           <h2 id="mlflow" data-toc="1. MLflow">
@@ -766,8 +772,8 @@ export default function Top5AgentObservabilityTools() {
             <strong>
               <Link to="/">MLflow</Link>
             </strong>{" "}
-            is the most widely deployed open source AI engineering platform.
-            Built on top of its{" "}
+            is an open source AI engineering platform under the Apache 2.0
+            license. Built on top of its{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}tracing/`}>
               OpenTelemetry-native observability layer
             </Link>
@@ -1459,6 +1465,15 @@ export default function Top5AgentObservabilityTools() {
             Frequently Asked Questions
           </h2>
 
+          <h3>What are the top platforms for agent observability?</h3>
+          <p>
+            This guide compares five: MLflow, Langfuse, LangSmith, Arize
+            Phoenix, and Braintrust. MLflow and Langfuse are open source and
+            self-hostable, Arize Phoenix is available under the Elastic License
+            2.0, and LangSmith and Braintrust are proprietary platforms. Pick
+            based on trace data ownership, OpenTelemetry support, and whether
+            you also need evaluation and governance in the same tool.
+          </p>
           <h3>What is agent observability?</h3>
           <p>
             Agent observability is end-to-end visibility into every step an AI
