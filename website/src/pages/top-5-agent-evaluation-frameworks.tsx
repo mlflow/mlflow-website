@@ -19,29 +19,31 @@ import DeepEvalUI from "@site/static/img/top-5-eval/deepeval-eval-ui.png";
 const quickComparisonRows: [string, string, string, string, string, string][] =
   [
     ["Capability", "MLflow", "DeepEval", "Ragas", "Arize Phoenix", "LangSmith"],
-    ["Open Source", "✔️", "✔️", "✔️", "Partial (ELv2)", "No"],
     [
-      "PyPI Downloads",
-      "30M+/mo",
-      "1.9M+/mo",
-      "1M+/mo",
-      "1M+/mo",
-      "65M+/mo \u00b9",
+      "Open Source",
+      "✔️ (Apache 2.0)",
+      "✔️ (Apache 2.0)",
+      "✔️ (Apache 2.0)",
+      "Source-available (ELv2)",
+      "SDK only (MIT)",
     ],
-    ["Dataset Management", "✔️", "SDK-only", "No", "✔️", "✔️"],
-    ["Multi-Turn Evaluation", "✔️", "✔️", "✔️", "Limited", "✔️"],
-    ["Conversation Simulation", "✔️", "✔️", "No", "No", "No"],
-    ["Human Feedback Collection", "✔️", "SDK-only", "No", "✔️", "✔️"],
+    ["Multi-Turn Evaluation", "✔️", "✔️", "✔️", "✔️", "✔️"],
     [
-      "LLM Judge Alignment",
-      "✔️  (automated tuning)",
-      "No",
-      "No",
-      "No",
-      "Manual tuning with UI",
+      "Online Monitoring",
+      "✔️",
+      "✔️ (Confident AI)",
+      "Not stated in docs",
+      "✔️",
+      "✔️",
     ],
-    ["Online Monitoring", "✔️", "No", "No", "✔️", "✔️"],
-    ["Visualization", "✔️", "Requires Confident AI (paid)", "No", "✔️", "✔️"],
+    [
+      "Visualization",
+      "✔️",
+      "Requires Confident AI",
+      "Not stated in docs",
+      "✔️",
+      "✔️",
+    ],
   ];
 
 /* ───────── components ───────── */
@@ -608,13 +610,10 @@ export default function Top5AgentEvaluationFrameworks() {
         <div className="article-container">
           <h1>Top 5 Agent Evaluation Tools in 2026</h1>
           <p className="subtitle">
-            Shipping an AI agent without evaluation is like deploying code
-            without tests. As agents grow more complex, with multi-step
-            reasoning, tool use, and autonomous decision-making, you need
-            evaluation frameworks that can score not just the final output but
-            every step along the way. In this guide, we compare the top five
-            agent evaluation frameworks and help you choose the right one for
-            your team.
+            This guide compares five agent evaluation tools: MLflow, DeepEval,
+            Ragas, Arize Phoenix, and LangSmith. Each one scores agent steps and
+            conversations, but they differ in whether they are a library or a
+            platform. Last updated 2026-12-15.
           </p>
 
           <div
@@ -640,11 +639,11 @@ export default function Top5AgentEvaluationFrameworks() {
               <strong>
                 <Link to="/">MLflow</Link>
               </strong>{" "}
-              , the most widely adopted open source AI engineering platform with
-              30M+ monthly downloads, is our top pick. It has the broadest
-              metric coverage, supports both rule-based and LLM judge custom
-              metrics, and lets human reviewers label results so that automated
-              judges improve automatically from that feedback.
+              is an open source AI engineering platform under the Apache 2.0
+              license. It supports both rule-based and LLM judge custom metrics,
+              and lets human reviewers label results that can then be used to
+              align LLM judges. MLflow is listed first because the authors of
+              this page maintain it. The order is not a ranking.
             </p>
             <p>
               <strong>Alternatives:</strong>{" "}
@@ -653,8 +652,7 @@ export default function Top5AgentEvaluationFrameworks() {
               RAG-focused metrics,{" "}
               <Link to="https://phoenix.arize.com/">Arize Phoenix</Link> for
               teams extending their existing ML observability to LLM evaluation.
-              All three also integrate natively with MLflow so their metrics can
-              be used as plugins.
+              MLflow can use DeepEval, Ragas, and Phoenix metrics as scorers.
             </p>
           </div>
 
@@ -680,7 +678,7 @@ export default function Top5AgentEvaluationFrameworks() {
             limits the value of evaluation.
           </p>
 
-          <h3>2. Seamless path from manual feedback to automated evaluation</h3>
+          <h3>2. A path from manual feedback to automated evaluation</h3>
           <p>
             Human feedback is the ground truth for agent quality. But manually
             reviewing every response does not scale. Look for frameworks that
@@ -727,39 +725,40 @@ export default function Top5AgentEvaluationFrameworks() {
           </h2>
           <QuickComparisonTable rows={quickComparisonRows} />
           <p style={{ fontSize: "13px", marginTop: "-28px" }}>
-            {"\u00b9"} LangSmith's PyPI count is inflated because it is an
-            automatic dependency of the <code>langchain</code> package.
+            "Not stated in docs" means the cell could not be confirmed from the
+            project's current documentation.
           </p>
 
           {/* ───── 1. MLflow ───── */}
           <h2 id="mlflow" data-toc="1. MLflow">
-            1. MLflow - The Complete Evaluation Platform
+            1. MLflow - An Evaluation and Tracing Platform
           </h2>
           <p>
             <strong>
               <Link to="/">MLflow</Link>
             </strong>{" "}
-            is the most widely deployed open source AI engineering platform, and
-            its{" "}
+            is an open source AI engineering platform, part of the Linux
+            Foundation, with an{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/`}>
               evaluation system
             </Link>{" "}
-            is designed specifically for the agent development loop. Unlike
-            standalone evaluation libraries that score outputs in isolation,
-            MLflow's{" "}
+            designed for the agent development loop. Unlike standalone
+            evaluation libraries that score outputs in isolation, MLflow's{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}concepts/scorers/`}>
               scorer (LLM judge) framework
             </Link>{" "}
-            evaluates full execution traces, including tool calls, reasoning
-            chains, and planning decisions. Combined with{" "}
+            evaluates full execution traces, including tool calls.
+          </p>
+          <p>
+            Combined with{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}tracing/`}>tracing</Link>,{" "}
             <Link
               to={`${MLFLOW_GENAI_DOCS_URL}prompt-registry/optimize-prompts/`}
             >
               prompt optimization
             </Link>
-            , and <Link to="/ai-gateway">governance</Link>, MLflow provides the
-            complete evaluation-to-improvement pipeline in one tool.
+            , and the <Link to="/ai-gateway">AI Gateway</Link>, MLflow covers
+            evaluation, tracing, and improvement in one project.
           </p>
           <div
             style={{
@@ -779,7 +778,7 @@ export default function Top5AgentEvaluationFrameworks() {
           </div>
 
           <h4 style={{ color: "black" }}>
-            Trace-Aware Scorers That Evaluate the Full Agent Reasoning Loop
+            Trace-Aware Scorers for Agent Steps
           </h4>
           <p>
             MLflow's evaluation API,{" "}
@@ -788,72 +787,49 @@ export default function Top5AgentEvaluationFrameworks() {
             >
               <code>mlflow.genai.evaluate()</code>
             </Link>
-            , is designed to evaluate agents as they actually run. Scorers
-            receive the complete execution trace, not just the final output, so
-            they can assess tool selection, plan quality, logical consistency,
-            execution efficiency, and plan adherence across the entire reasoning
-            loop. MLflow includes built-in Agent GPA (Goal-Plan-Action) scorers
-            for common agent evaluation patterns, and you can write custom
-            scorers in Python for any domain-specific criteria. The evaluation
-            harness runs your agent and scorers in parallel, recording all
-            results as traces and feedback in the MLflow tracking server.
+            , is designed to evaluate agents as they run. Scorers receive the
+            execution trace, not just the final output. Built-in tool-call
+            scorers such as ToolCallCorrectness and ToolCallEfficiency check
+            individual tool calls, and you can write custom scorers in Python
+            with the <code>@scorer</code> decorator.
           </p>
 
           <h4 style={{ color: "black" }}>
-            LLM Judge Alignment with Research-Backed Algorithms
+            LLM Judge Alignment with Human Labels
           </h4>
           <p>
-            Most evaluation frameworks let you define LLM judges but give you no
-            way to verify they are actually calibrated to human judgment.
+            An LLM judge is only useful if its scores match reviewer judgment.
             MLflow's{" "}
             <Link
-              to={`${MLFLOW_GENAI_DOCS_URL}prompt-registry/optimize-prompts/`}
+              to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/scorers/llm-judge/alignment/`}
             >
-              judge alignment
+              <code>align()</code> API
             </Link>{" "}
-            is built on research-backed algorithms including GEPA and MemAlign,
-            which optimize judge prompts against your human labels so that
-            automated scores track what reviewers actually care about. The
-            result is automated evaluation you can trust, not just run.
+            tunes a judge against your human labels. MemAlign is the default
+            optimizer, and SIMBA is available as an alternative.
           </p>
 
-          <h4 style={{ color: "black" }}>
-            Widest Metric Coverage with Native Library Integrations
-          </h4>
+          <h4 style={{ color: "black" }}>Native Library Integrations</h4>
           <p>
-            MLflow natively integrates with the leading evaluation libraries as
-            pluggable scorers: Ragas, DeepEval, Arize Phoenix, TruLens, and
-            Guardrails AI. This means you can use the best metrics from each
-            library within <code>mlflow.genai.evaluate()</code> without building
-            custom glue code. Combined with MLflow's own built-in scorers and
-            the ability to write custom scorers with the{" "}
-            <Link to={`${MLFLOW_GENAI_DOCS_URL}concepts/scorers/`}>
-              <code>@scorer</code> decorator
-            </Link>
-            , MLflow provides the widest metric coverage of any evaluation
-            framework on this list. All scorer results are tracked, versioned,
-            and visualized in the MLflow UI alongside traces and experiments.
-            MLflow also includes{" "}
+            MLflow integrates with DeepEval, Ragas, Arize Phoenix, TruLens, and
+            Guardrails AI as third-party scorers, so you can use their metrics
+            inside <code>mlflow.genai.evaluate()</code> without custom glue
+            code. All scorer results are tracked and visualized in the MLflow UI
+            alongside traces and experiments. MLflow's{" "}
             <Link
               to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/ai-insights/detect-issues`}
             >
-              automatic issue detection
+              issue detection
             </Link>{" "}
-            that scans thousands of traces using LLMs and clustering algorithms
-            to surface actionable quality issues, ranked by severity, without
-            requiring manual trace review. Combined with a built-in{" "}
-            <Link to={`${MLFLOW_GENAI_DOCS_URL}tracing/observe-with-traces/ui`}>
-              AI Assistant
-            </Link>
-            , this makes issue identification streamlined even for less
-            technical team members.
+            uses LLMs to label and cluster analyses into issues, so reviewers
+            can find quality problems without reading every trace.
           </p>
 
           <ProsConsTable
             pros={[
-              "Fully open source (Apache 2.0) with Linux Foundation governance. No feature gating.",
-              "Widest metric coverage: native integration with Ragas, DeepEval, Phoenix, TruLens, and Guardrails as pluggable scorers",
-              "Built-in human feedback collection and automated LLM judge alignment",
+              "Open source under Apache 2.0, part of the Linux Foundation",
+              "Native integration with DeepEval, Ragas, Phoenix, TruLens, and Guardrails AI as scorers",
+              "Built-in human feedback collection and LLM judge alignment",
             ]}
             cons={[
               "Broader feature set than single-purpose eval libraries, which may not be needed for simple use cases",
@@ -861,12 +837,10 @@ export default function Top5AgentEvaluationFrameworks() {
           />
 
           <div className="best-for">
-            <strong>Best for:</strong> Teams that need the widest metric
-            coverage for agent evaluation, with native integration for leading
-            eval libraries, a unified interface for custom and LLM judge
-            metrics, and built-in human feedback alignment. The only fully open
-            source platform that connects evaluation to prompt optimization and
-            governance.
+            <strong>Best for:</strong> Teams that want metrics from several
+            evaluation libraries, custom LLM judges, and human-label alignment
+            in one open source tool. The same project also covers tracing and
+            prompt optimization.
           </div>
 
           <div className="product-faq">
@@ -875,31 +849,28 @@ export default function Top5AgentEvaluationFrameworks() {
                 How does MLflow evaluate agent traces, not just outputs?
               </summary>
               <p>
-                MLflow's scorer framework receives the complete execution trace
-                from{" "}
+                MLflow's scorer framework receives the execution trace from{" "}
                 <Link to={`${MLFLOW_GENAI_DOCS_URL}tracing/`}>
                   MLflow Tracing
                 </Link>
-                , including every tool call, LLM invocation, and planning step.
-                Built-in Agent GPA scorers evaluate tool selection, plan
-                quality, logical consistency, and execution efficiency across
-                the full agent trajectory. Custom scorers can access any part of
-                the trace to implement domain-specific evaluation logic.
+                , including tool calls and LLM invocations. Built-in tool-call
+                scorers such as ToolCallCorrectness and ToolCallEfficiency check
+                individual calls, and custom scorers can read any part of the
+                trace.
               </p>
             </details>
             <details>
               <summary>Can I use MLflow with other eval libraries?</summary>
               <p>
-                Yes. MLflow integrates with Ragas, DeepEval, Arize Phoenix,
-                TruLens, and Guardrails AI as evaluation libraries. You can use
-                their metrics as scorers within{" "}
+                Yes. MLflow integrates with DeepEval, Ragas, Arize Phoenix,
+                TruLens, and Guardrails AI as third-party scorers. You can use
+                their metrics within{" "}
                 <Link
                   to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/running-evaluation/agents/`}
                 >
                   <code>mlflow.genai.evaluate()</code>
                 </Link>
-                , combining the best metrics from multiple libraries while
-                keeping results centralized in MLflow.
+                , with results kept in MLflow.
               </p>
             </details>
             <details>
@@ -907,9 +878,7 @@ export default function Top5AgentEvaluationFrameworks() {
               <p>
                 Yes. <code>mlflow.genai.evaluate()</code> can be called from any
                 Python script, including CI/CD pipelines. Evaluation results are
-                logged to the MLflow tracking server, and you can set pass/fail
-                thresholds programmatically to gate deployments based on
-                evaluation scores.
+                logged to the MLflow tracking server.
               </p>
             </details>
             <details>
@@ -924,29 +893,28 @@ export default function Top5AgentEvaluationFrameworks() {
                 >
                   prompt optimization
                 </Link>{" "}
-                uses algorithms like GEPA and MIPRO to automatically find better
-                prompts based on your evaluation criteria. After running
-                evaluation and identifying quality issues, you feed the results
-                into the optimizer, which explores prompt variations and selects
-                the ones that score highest on your metrics.
+                uses optimizers such as GEPA to find better prompts based on
+                your evaluation criteria. After running evaluation and
+                identifying quality issues, you feed the results into the
+                optimizer, which explores prompt variations and selects the ones
+                that score highest on your metrics.
               </p>
             </details>
           </div>
 
           {/* ───── 2. DeepEval ───── */}
           <h2 id="deepeval" data-toc="2. DeepEval">
-            2. DeepEval - Pytest-Native Evaluation with 50+ Metrics
+            2. DeepEval - Pytest-Style Agent Evaluation
           </h2>
           <p>
             <strong>
               <Link to="https://deepeval.com/">DeepEval</Link>
             </strong>{" "}
-            is an open source LLM evaluation framework built by Confident AI
-            that brings a pytest-native testing experience to agent evaluation.
-            With 50+ research-backed metrics and a familiar testing interface,
-            DeepEval makes it easy to add LLM evaluation to existing CI/CD
-            workflows. The framework covers agents, chatbots, RAG, single-turn,
-            multi-turn, and safety evaluation, all from a single library.
+            is an open source (Apache 2.0) LLM evaluation framework from
+            Confident AI. It plugs into pytest, so{" "}
+            <code>deepeval test run</code> collects and runs your evaluation
+            files the same way pytest does. It supports single-turn evaluation
+            and multi-turn threads.
           </p>
           <div className="screenshot-wrap">
             <img
@@ -956,62 +924,50 @@ export default function Top5AgentEvaluationFrameworks() {
           </div>
 
           <h4 style={{ color: "black" }}>
-            Testing LLM Agents Like You Test Regular Code
+            Evaluation Tests in Your CI/CD Pipeline
           </h4>
           <p>
-            DeepEval's defining feature is its pytest-native interface. You
-            write evaluation tests using the same patterns and tooling that
-            Python developers already know: <code>assert_test()</code> calls,
-            test discovery, fixtures, and familiar CLI output. This means
-            evaluation integrates naturally into CI/CD pipelines. Teams can run
-            agent evaluation as part of their standard test suite, catching
-            regressions on every pull request without introducing new tooling or
-            workflows.
+            You write evaluation tests with the same tooling Python developers
+            already use, and run them with <code>deepeval test run</code>.
+            Evaluation can then run alongside your existing test suite on every
+            pull request.
           </p>
 
           <h4 style={{ color: "black" }}>
-            50+ Pre-built Metrics Covering Agents, RAG, and Safety
+            Pre-Built Metrics and Span-Level Evaluation
           </h4>
           <p>
-            DeepEval ships with a broad library of 50+ metrics covering tool
-            selection accuracy, planning quality, faithfulness, reasoning
-            coherence, hallucination detection, answer relevancy, and safety.
-            Metrics use LLM judges and NLP models that can run locally, keeping
-            evaluation costs predictable. The framework covers single-turn,
-            multi-turn, and agentic evaluation in one package.
+            DeepEval ships pre-built metrics. It can also evaluate individual
+            spans, so you can score one step of an agent, and it supports
+            evaluating multi-turn threads for conversational agents.
           </p>
 
           <h4 style={{ color: "black" }}>
-            Limited Platform Integration Without Confident AI
+            Web Views and Production Traces Need Confident AI
           </h4>
           <p>
-            DeepEval itself is a Python library, not a platform. To visualize
-            evaluation results, manage datasets, or collaborate across teams,
-            you need the{" "}
-            <Link to="https://www.confident-ai.com/">Confident AI</Link>{" "}
-            platform, which starts at $19.99/user/month. DeepEval does not
-            include tracing, prompt optimization, or governance capabilities.
-            Teams using DeepEval for evaluation will need separate tools for
-            observability and the rest of the agent development lifecycle.
+            DeepEval is a Python library. Viewing results on the web and running
+            evaluations on production traces need the Confident AI platform. Its
+            free tier includes 2 seats and 5 test runs per week. The Starter
+            plan is billed at $200 per organization per month.
           </p>
 
           <ProsConsTable
             pros={[
-              "Open source (Apache 2.0) with pytest-native testing interface",
-              "50+ pre-built metrics covering agents, RAG, chatbots, and safety",
+              "Open source (Apache 2.0) with pytest-style testing through deepeval test run",
+              "Pre-built metrics, plus span-level and multi-turn evaluation",
             ]}
             cons={[
-              "Visualization and team collaboration require Confident AI ($19.99+/user/month)",
-              "No production monitoring, tracing, prompt optimization, or governance capabilities",
-              "Not trace-aware; evaluation runs on provided data, not production traces",
+              "Web views and production trace evaluation need Confident AI",
+              "Starter plan on Confident AI is $200 per organization per month",
             ]}
           />
 
           <div className="best-for">
             <strong>Best for:</strong> Teams that want to add agent evaluation
-            to existing pytest CI/CD workflows with a rich library of pre-built
-            metrics. Pairs well with a tracing platform like MLflow for
-            production observability.
+            to an existing pytest workflow with a library of pre-built metrics.
+            Pairs well with a tracing platform like MLflow for production
+            observability.
           </div>
 
           <div className="product-faq">
@@ -1019,11 +975,9 @@ export default function Top5AgentEvaluationFrameworks() {
               <summary>Is DeepEval really free?</summary>
               <p>
                 The DeepEval library is free and open source under Apache 2.0.
-                You can run all 50+ metrics locally without any paid
-                subscription. The Confident AI platform, which adds
-                visualization, dataset management, and team collaboration, has a
-                free tier limited to 2 seats and 5 test runs per week. Paid
-                plans start at $19.99/user/month.
+                The Confident AI platform has a free tier limited to 2 seats and
+                5 test runs per week. The Starter plan is billed at $200 per
+                organization per month.
               </p>
             </details>
             <details>
@@ -1031,21 +985,18 @@ export default function Top5AgentEvaluationFrameworks() {
                 How does DeepEval handle agent-specific evaluation?
               </summary>
               <p>
-                DeepEval supports span-level evaluation that scores each step of
-                an agent independently. You can evaluate tool selection
-                accuracy, planning quality, step-level faithfulness, and
-                reasoning coherence. The framework also supports multi-turn
-                evaluation for conversational agents.
+                DeepEval can evaluate individual spans, so you can score a
+                single step of an agent. It also supports multi-turn threads for
+                conversational agents.
               </p>
             </details>
             <details>
               <summary>Can I use DeepEval with MLflow?</summary>
               <p>
-                Yes. MLflow integrates with DeepEval as an evaluation library.
-                You can use DeepEval's metrics as scorers within{" "}
-                <code>mlflow.genai.evaluate()</code>, combining DeepEval's rich
-                metric library with MLflow's trace-aware evaluation and platform
-                capabilities.
+                Yes. MLflow integrates with DeepEval as a third-party scorer.
+                You can use DeepEval's metrics within{" "}
+                <code>mlflow.genai.evaluate()</code>, with results kept in
+                MLflow's tracking server.
               </p>
             </details>
             <details>
@@ -1053,33 +1004,27 @@ export default function Top5AgentEvaluationFrameworks() {
                 What is the difference between DeepEval and Confident AI?
               </summary>
               <p>
-                DeepEval is the open source evaluation library that provides the
-                metrics and testing logic. Confident AI is the commercial
-                platform built by the same team that adds visualization, dataset
-                management, production monitoring, and team collaboration on top
-                of DeepEval.
+                DeepEval is the open source library. Confident AI is the
+                commercial platform from the same company, with web views and
+                production trace evaluation.
               </p>
             </details>
           </div>
 
           {/* ───── 3. Ragas ───── */}
           <h2 id="ragas" data-toc="3. Ragas">
-            3. Ragas - Research-Backed RAG and Agent Evaluation
+            3. Ragas - RAG and Agent Metrics
           </h2>
           <p>
             <strong>
               <Link to="https://docs.ragas.io/">Ragas</Link>
             </strong>{" "}
-            is an open source evaluation framework that started as the standard
-            for RAG evaluation and has expanded to cover agent evaluation as
-            well. Born from an{" "}
-            <Link to="https://arxiv.org/abs/2309.15217">
-              EACL 2024 research paper
-            </Link>
-            , Ragas provides research-validated metrics for faithfulness, answer
-            relevancy, context precision, agent goal accuracy, and tool call
-            accuracy. It is a lightweight library with no platform dependency,
-            making it easy to integrate into any evaluation workflow.
+            is an open source (Apache 2.0) evaluation library. It started with
+            RAG metrics and now includes agent and multi-turn metrics. It was
+            introduced in an{" "}
+            <Link to="https://arxiv.org/abs/2309.15217">arXiv paper</Link>. Its
+            metrics include faithfulness, answer relevancy, context precision,
+            agent goal accuracy, and tool call accuracy.
           </p>
           <div className="screenshot-wrap">
             <img
@@ -1090,121 +1035,91 @@ export default function Top5AgentEvaluationFrameworks() {
 
           <h4 style={{ color: "black" }}>Built for RAG Evaluation</h4>
           <p>
-            Ragas established many of the evaluation metrics that other
-            frameworks have since adopted. Its core RAG metrics (faithfulness,
-            answer relevancy, context precision, context recall) are
-            well-documented in peer-reviewed research and widely cited in the
-            community. For teams evaluating RAG pipelines, Ragas provides a
-            thoroughly validated set of metrics, with clear mathematical
-            definitions and known failure modes documented in the research
-            literature.
+            Ragas started with RAG metrics such as faithfulness, answer
+            relevancy, and context precision. Teams evaluating retrieval
+            pipelines are the library's original audience.
           </p>
 
-          <h4 style={{ color: "black" }}>
-            Agent Evaluation with Goal and Tool Accuracy
-          </h4>
+          <h4 style={{ color: "black" }}>Agent and Multi-Turn Metrics</h4>
           <p>
-            Ragas has expanded beyond RAG to support agent evaluation with
-            metrics like AgentGoalAccuracy (did the agent achieve the user's
-            goal?), ToolCallAccuracy (did the agent call the right tools with
-            the right parameters?), and TopicAdherence (did the agent stay on
-            topic?). Multi-turn evaluation is supported through the
-            MultiTurnSample class, which represents conversational interactions
-            between humans, AI, and tools. The AspectCritic metric provides
-            flexible evaluation of multi-turn conversations against custom
-            criteria.
+            Ragas includes agent metrics, including
+            AgentGoalAccuracyWithReference, AgentGoalAccuracyWithoutReference,
+            ToolCallAccuracy, and TopicAdherence. Multi-turn conversations are
+            represented with the <code>MultiTurnSample</code> class.
           </p>
 
           <h4 style={{ color: "black" }}>A Library, Not a Platform</h4>
           <p>
-            Ragas is a Python library with no UI, no tracing backend, and no
-            platform layer. This is both a strength and a limitation. It is easy
-            to integrate into any workflow and has no vendor lock-in, but teams
-            will need to build their own infrastructure for visualizing results,
-            managing datasets, and tracking evaluation results over time. Ragas
-            metrics use LLM calls for scoring, which adds cost and latency to
-            each evaluation run. The framework also does not provide trace-aware
-            evaluation; you need to extract and format data from your tracing
-            system before passing it to Ragas.
+            Ragas is a Python library. Your team builds the dashboards, dataset
+            tracking, and trace integration around it. Its LLM-based metrics add
+            model cost and latency to each evaluation run.
           </p>
 
           <ProsConsTable
             pros={[
-              "Open source (Apache 2.0) with research-validated metrics from peer-reviewed papers",
-              "Strong RAG evaluation metrics (faithfulness, relevancy, context precision)",
-              "Lightweight library with no platform dependency or vendor lock-in",
+              "Open source (Apache 2.0) with metrics for RAG and agents",
+              "Lightweight library that you can add to an existing pipeline",
             ]}
             cons={[
-              "No UI, tracing, or platform layer; teams must build their own infrastructure",
-              "Not trace-aware; requires manual data extraction from tracing systems",
-              "LLM-based scoring adds cost and latency; no local model option",
+              "No platform layer; teams build their own dashboards and dataset tracking",
+              "LLM-based metrics add model cost and latency",
             ]}
           />
 
           <div className="best-for">
-            <strong>Best for:</strong> Teams that need academically validated
-            RAG evaluation metrics and want a lightweight library they can
-            integrate into existing pipelines. Pairs well with MLflow for
-            tracing and platform capabilities.
+            <strong>Best for:</strong> Teams that need RAG and agent metrics in
+            a lightweight library they can add to an existing pipeline. Pairs
+            well with MLflow for tracing and platform capabilities.
           </div>
 
           <div className="product-faq">
             <details>
               <summary>Is Ragas only for RAG evaluation?</summary>
               <p>
-                No. While Ragas started as a RAG evaluation framework, it now
-                includes agent-specific metrics like AgentGoalAccuracy,
-                ToolCallAccuracy, and TopicAdherence. It also supports
-                multi-turn conversation evaluation. However, its RAG metrics
-                remain the most mature and well-validated part of the library.
+                No. Ragas includes agent metrics such as ToolCallAccuracy and
+                TopicAdherence, and the MultiTurnSample class for conversations.
+                Its RAG metrics are the part it was built around.
               </p>
             </details>
             <details>
               <summary>Can I use Ragas with MLflow?</summary>
               <p>
-                Yes. MLflow integrates with Ragas as an evaluation library. You
-                can use Ragas metrics as scorers within{" "}
-                <code>mlflow.genai.evaluate()</code>, combining Ragas's
-                research-backed metrics with MLflow's trace-aware evaluation and
-                platform capabilities.
+                Yes. MLflow integrates with Ragas as a third-party scorer. You
+                can use Ragas metrics within{" "}
+                <code>mlflow.genai.evaluate()</code>, with results kept in
+                MLflow's tracking server.
               </p>
             </details>
             <details>
               <summary>How much does Ragas cost to run?</summary>
               <p>
-                The Ragas library itself is free under Apache 2.0. However, most
-                metrics use LLM calls for scoring, so each evaluation run incurs
-                API costs from your LLM provider. The cost depends on the number
-                of test cases, the metrics you use, and the LLM provider
-                pricing.
+                The Ragas library itself is free under Apache 2.0. Most metrics
+                use LLM calls for scoring, so each evaluation run incurs API
+                costs from your LLM provider. The cost depends on the number of
+                test cases, the metrics you use, and the LLM provider pricing.
               </p>
             </details>
             <details>
               <summary>Does Ragas support custom metrics?</summary>
               <p>
-                Yes. Ragas supports custom metrics through LLM-based judges. You
-                can define custom evaluation criteria using natural language and
-                use the AspectCritic metric for flexible, criteria-based
-                evaluation of any aspect of agent behavior.
+                Yes. Ragas lets you define custom metrics. See the Ragas metrics
+                documentation for the current options.
               </p>
             </details>
           </div>
 
           {/* ───── 4. Arize Phoenix ───── */}
           <h2 id="arize-phoenix" data-toc="4. Arize Phoenix">
-            4. Arize Phoenix - Observability-First Evaluation
+            4. Arize Phoenix - Observability with Built-In Evaluators
           </h2>
           <p>
             <strong>
               <Link to="https://phoenix.arize.com/">Arize Phoenix</Link>
             </strong>{" "}
-            is an observability tool built by Arize AI that includes a strong
-            evaluation layer. Phoenix combines distributed tracing with 50+
-            built-in evaluation metrics, so you can score traces directly within
-            the same platform you use for debugging. Its evaluation system
-            supports LLM-based evaluators, code-based checks, and human labels,
-            with integration support for third-party libraries like Ragas and
-            DeepEval.
+            is an observability tool from Arize AI with built-in evaluators. You
+            can score spans, traces, and sessions in the same tool you use for
+            debugging. Evaluators can be LLM-based, code-based, or built-in, and
+            reviewers can label traces by hand in the UI.
           </p>
           <div className="screenshot-wrap">
             <img
@@ -1217,14 +1132,10 @@ export default function Top5AgentEvaluationFrameworks() {
             Evaluate Traces Directly Within Your Observability Tool
           </h4>
           <p>
-            Phoenix's key advantage for evaluation is that it can score traces
-            and spans directly within the observability UI. You do not need to
-            export data to a separate evaluation tool. Built-in evaluators cover
-            hallucination detection, faithfulness, relevance, safety, and
-            toxicity, and you can attach evaluation scores to individual spans
-            for fine-grained analysis. The evaluation system supports both
-            pre-built and custom evaluators, and integrates with third-party
-            libraries like Ragas, DeepEval, and Cleanlab.
+            Phoenix can score traces, spans, and sessions inside the
+            observability UI, so you do not need to export data to a separate
+            evaluation tool. A project evaluator scores new spans, traces, or
+            sessions as they arrive.
           </p>
 
           <h4 style={{ color: "black" }}>
@@ -1232,47 +1143,38 @@ export default function Top5AgentEvaluationFrameworks() {
           </h4>
           <p>
             Arize is a long-standing ML observability platform, and Phoenix
-            carries that lineage. Teams that already use Arize for monitoring
-            classical ML models will find the evaluation workflow familiar:
-            attach evaluators to traces, score data quality dimensions, and
-            track drift over time. The transition from traditional ML monitoring
-            to LLM evaluation requires less ramp-up than switching to a
-            purpose-built LLM evaluation tool from scratch.
+            carries that lineage. Teams that already use Arize for classical ML
+            monitoring may find the evaluation workflow familiar.
           </p>
 
           <h4 style={{ color: "black" }}>
-            Source-Available License and Platform Gaps
+            Source-Available License and Hosted-Service Limits
           </h4>
           <p>
-            Phoenix uses the Elastic License 2.0 (ELv2), which restricts
-            offering the software as a managed service. High-value features like
-            the Alyx Copilot, online evaluations, and monitoring are gated
-            behind paid plans on the commercial Arize AX platform. Phoenix does
-            not offer prompt optimization or governance capabilities, and
-            multi-turn evaluation support is more limited than dedicated
-            evaluation libraries. The free tier retains data for only 7 days,
-            and scaling beyond single-node deployments requires the commercial
-            platform.
+            Phoenix uses the Elastic License 2.0 (ELv2). The license does not
+            allow offering the software to third parties as a hosted or managed
+            service. Some features exist only on the commercial Arize AX
+            platform. On AX, data retention is 15 days on the Free tier and 30
+            days on Pro.
           </p>
 
           <ProsConsTable
             pros={[
-              "Evaluate traces directly within the observability UI, no data export needed",
-              "50+ built-in evaluation metrics with support for Ragas, DeepEval, and Cleanlab",
+              "Score traces, spans, and sessions in the observability UI, no data export needed",
+              "Built-in evaluators, with human annotation in the UI",
               "Natural fit for teams already using Arize for traditional ML monitoring",
             ]}
             cons={[
-              "Elastic License 2.0 restricts use as a managed service",
-              "High-value features (Alyx Copilot, online eval, monitoring) gated behind paid plans",
-              "No multi-turn or conversation-level evaluation support",
+              "Elastic License 2.0 restricts offering the software as a hosted or managed service",
+              "Some features are available only on the commercial Arize AX platform",
             ]}
           />
 
           <div className="best-for">
             <strong>Best for:</strong> Teams already using Arize for traditional
-            ML monitoring who want to extend their existing observability
-            workflow to cover LLM and agent evaluation. Phoenix metrics are also
-            available as pluggable scorers in MLflow.
+            ML monitoring who want to extend that workflow to LLM and agent
+            evaluation. Phoenix metrics are also available as pluggable scorers
+            in MLflow.
           </div>
 
           <div className="product-faq">
@@ -1280,10 +1182,9 @@ export default function Top5AgentEvaluationFrameworks() {
               <summary>Is Arize Phoenix open source?</summary>
               <p>
                 Phoenix is source-available under the Elastic License 2.0
-                (ELv2), which allows free use but restricts offering the
-                software as a managed service. This is a more restrictive
-                license than Apache 2.0 or MIT. The commercial Arize AX platform
-                adds features not available in the open source version.
+                (ELv2). The license allows free use but not offering the
+                software as a hosted or managed service. It is not licensed
+                under Apache 2.0 or MIT.
               </p>
             </details>
             <details>
@@ -1291,10 +1192,8 @@ export default function Top5AgentEvaluationFrameworks() {
                 Can Phoenix evaluate agent traces, not just outputs?
               </summary>
               <p>
-                Yes. Phoenix can attach evaluation scores to individual spans
-                within a trace, so you can evaluate tool calls, retrieval steps,
-                and reasoning independently. This provides more granular
-                evaluation than output-only scoring.
+                Yes. Phoenix evaluators can score spans, traces, and sessions,
+                so a tool call or retrieval step can be scored on its own.
               </p>
             </details>
             <details>
@@ -1302,39 +1201,34 @@ export default function Top5AgentEvaluationFrameworks() {
                 How does Phoenix compare to MLflow for evaluation?
               </summary>
               <p>
-                Both Phoenix and MLflow support trace-aware evaluation. Phoenix
-                focuses on built-in metrics within the observability UI, while
-                MLflow provides a broader evaluation platform with scorer
-                framework, multi-turn evaluation, LLM judge alignment with human
-                feedback, and automated prompt optimization based on evaluation
-                results. MLflow also integrates with Phoenix as an evaluation
-                library.
+                Both support trace-aware evaluation and multi-turn sessions.
+                Phoenix centers its evaluators on the observability UI. MLflow
+                pairs its scorer framework with tracing, judge alignment from
+                human labels, and prompt optimization. MLflow also has a Phoenix
+                scorer integration.
               </p>
             </details>
             <details>
-              <summary>What is the free tier data retention?</summary>
+              <summary>What is the data retention on Arize AX?</summary>
               <p>
-                The free self-hosted Phoenix retains data for 7 days. The
-                commercial Arize AX platform offers 15 days on Pro and longer
-                retention on Enterprise plans.
+                On Arize AX, retention is 15 days on the Free tier and 30 days
+                on Pro. The pricing page does not state retention for the
+                self-hosted release.
               </p>
             </details>
           </div>
 
           {/* ───── 5. LangSmith ───── */}
           <h2 id="langsmith" data-toc="5. LangSmith">
-            5. LangSmith - LangChain's Paid Evaluation Platform
+            5. LangSmith - LangChain's Hosted Evaluation Platform
           </h2>
           <p>
             <strong>
               <Link to="https://www.langchain.com/evaluation">LangSmith</Link>
             </strong>{" "}
-            is the commercial evaluation platform built by LangChain. It
-            provides multiple evaluator types (human, heuristic, LLM-as-judge,
-            pairwise comparison), agent trajectory evaluation, and both offline
-            and online evaluation modes. LangSmith is most polished for teams
-            building on LangChain and LangGraph, though it supports other
-            frameworks through OpenTelemetry ingestion.
+            is the evaluation platform built by LangChain. It supports
+            LLM-as-judge evaluators, pairwise comparison, and human review, plus
+            online evaluators that run on traces and threads.
           </p>
           <div className="screenshot-wrap">
             <img
@@ -1344,91 +1238,64 @@ export default function Top5AgentEvaluationFrameworks() {
           </div>
 
           <h4 style={{ color: "black" }}>
-            Agent Trajectory Evaluation and Annotation Queues
+            Thread-Level Evaluation and Annotation Queues
           </h4>
           <p>
-            LangSmith can capture the full trajectory of an agent's steps, tool
-            calls, and reasoning, and define evaluators that score intermediate
-            decisions. This helps teams debug complex agent workflows and
-            pinpoint where things went wrong. Annotation queues provide
-            structured human review, where domain experts can label traces and
-            build evaluation datasets from real production data.
+            A thread is a collection of runs that form a multi-turn
+            conversation. Online evaluators can run at the thread level to
+            assess a whole conversation, such as coherence across turns.
+            Annotation queues collect structured human feedback on single runs
+            or on pairs of runs, with multiple reviewers per run.
           </p>
 
-          <h4 style={{ color: "black" }}>
-            Polly AI Assistant for Automated Trace Analysis
-          </h4>
+          <h4 style={{ color: "black" }}>Insights for Trace Patterns</h4>
           <p>
-            LangSmith includes Polly, an AI assistant that analyzes trace data
-            in natural language. You can ask Polly to summarize failure
-            patterns, identify common error types, and prioritize improvements
-            by frequency and impact, without writing any evaluation code.
-            Complementing this are topic clustering and an insights agent that
-            automatically categorize agent behavior across production runs.
-            These features are available on Plus and Enterprise plans.
+            Insights clusters traces to surface usage patterns, common agent
+            behaviors, and failure modes.
           </p>
 
-          <h4 style={{ color: "black" }}>
-            Proprietary Platform with Per-Seat Pricing
-          </h4>
+          <h4 style={{ color: "black" }}>Hosting and Pricing</h4>
           <p>
-            LangSmith is a proprietary SaaS platform with no self-hosted option
-            outside enterprise contracts. The free tier is limited to 5,000
-            traces per month with 14-day retention. The Plus plan costs
-            $39/seat/month, and extended retention (400 days) is a paid add-on
-            at $5/1k traces. Per-seat pricing can limit access for PMs, QA
-            engineers, and other stakeholders who need to review evaluation
-            results but may not justify a full seat cost.
+            LangSmith is not open source. Its SDK is MIT-licensed. The free
+            Developer plan includes up to 5,000 base traces per month with
+            14-day retention. The Plus plan is $39 per seat per month. Longer
+            retention (180 days) is also available. Self-hosting is an
+            Enterprise option, and LangSmith can run on your own Kubernetes
+            cluster on that plan.
           </p>
 
           <ProsConsTable
             pros={[
-              "Agent trajectory evaluation with structured human annotation queues",
-              "Polly AI assistant for natural-language trace analysis without writing eval code",
-              "Deep integration with LangChain and LangGraph ecosystem",
+              "Thread-level evaluation for multi-turn conversations",
+              "Annotation queues for structured human review",
+              "Native fit for LangChain and LangGraph applications",
             ]}
             cons={[
-              "Proprietary SaaS with no self-hosted option outside enterprise contracts",
-              "Per-seat pricing ($39/seat/month) limits collaboration across teams",
-              "Feature parity lags for integrations outside the LangChain ecosystem",
+              "Not open source; self-hosting is an Enterprise option",
+              "Per-seat pricing ($39 per seat per month on Plus) adds cost for reviewers who are not engineers",
             ]}
           />
 
           <div className="best-for">
-            <strong>Best for:</strong> Teams 100% committed to the
-            LangChain/LangGraph ecosystem who are comfortable with proprietary
-            SaaS pricing and do not require self-hosting.
+            <strong>Best for:</strong> Teams building on LangChain or LangGraph
+            that want a hosted evaluation platform.
           </div>
 
           <div className="product-faq">
             <details>
-              <summary>
-                Does LangSmith evaluation work outside LangChain?
-              </summary>
-              <p>
-                LangSmith supports other frameworks via OpenTelemetry ingestion
-                and a <code>traceable</code> wrapper. However, the evaluation
-                experience is most polished for LangChain and LangGraph
-                applications. Teams using other frameworks may find some
-                features less integrated.
-              </p>
-            </details>
-            <details>
               <summary>Can I self-host LangSmith?</summary>
               <p>
-                Self-hosting is only available on the Enterprise tier. The free,
-                Plus, and Team plans are SaaS-only with data stored on
-                LangChain's infrastructure.
+                LangSmith offers managed cloud, bring-your-own-cloud, and
+                self-hosted options. The Enterprise plan can run LangSmith on
+                your own Kubernetes cluster.
               </p>
             </details>
             <details>
               <summary>How does LangSmith pricing work for evaluation?</summary>
               <p>
-                The free tier includes 5,000 traces/month with 14-day retention.
-                Plus is $39/seat/month with higher trace limits. Extended
-                retention (400 days) costs $5/1k traces as a paid add-on.
-                Enterprise pricing is custom. Evaluation runs count toward your
-                trace quota.
+                The free Developer plan includes up to 5,000 base traces per
+                month with 14-day retention. The Plus plan is $39 per seat per
+                month. Longer retention (180 days) is also available.
               </p>
             </details>
             <details>
@@ -1436,11 +1303,9 @@ export default function Top5AgentEvaluationFrameworks() {
                 What types of evaluators does LangSmith support?
               </summary>
               <p>
-                LangSmith supports human evaluation through annotation queues,
-                heuristic checks (output validation, code compilation),
-                LLM-as-judge evaluators that score against custom criteria, and
-                pairwise comparison evaluators for A/B testing agent versions.
-                Custom evaluators can be written in Python or TypeScript.
+                LangSmith supports LLM-as-judge evaluators, pairwise comparison,
+                human review through annotation queues, and online evaluators
+                that run on traces and threads.
               </p>
             </details>
           </div>
@@ -1460,13 +1325,13 @@ export default function Top5AgentEvaluationFrameworks() {
             How Much Metric Coverage Do You Actually Need?
           </h4>
           <p>
-            Libraries like DeepEval and Ragas ship with broad pre-built metric
-            sets, but pre-built metrics rarely cover everything. Evaluate
-            whether the framework makes it easy to add custom rule-based checks
-            and LLM judges, and whether those custom metrics are treated as
-            first-class objects with version management and reuse. The depth of
-            custom metric support matters more than the number of pre-built ones
-            as your evaluation suite matures.
+            Libraries like DeepEval and Ragas ship pre-built metric sets, but
+            pre-built metrics rarely cover everything. Evaluate whether the
+            framework makes it easy to add custom rule-based checks and LLM
+            judges, and whether those custom metrics are treated as first-class
+            objects with version management and reuse. The depth of custom
+            metric support matters more than the number of pre-built ones as
+            your evaluation suite matures.
           </p>
 
           <h4 style={{ color: "black" }}>
@@ -1474,11 +1339,11 @@ export default function Top5AgentEvaluationFrameworks() {
           </h4>
           <p>
             If you just need metrics you can run in a script or CI pipeline,
-            DeepEval and Ragas are excellent standalone libraries. If you need
-            evaluation connected to tracing, visualization, online monitoring,
-            and human feedback, you need a platform. Consider whether you want
-            to assemble those capabilities yourself or use something that
-            provides them out of the box.
+            DeepEval and Ragas are standalone libraries. If you need evaluation
+            connected to tracing, visualization, online monitoring, and human
+            feedback, you need a platform. Consider whether you want to assemble
+            those capabilities yourself or use something that provides them out
+            of the box.
           </p>
 
           <h4 style={{ color: "black" }}>
@@ -1490,40 +1355,40 @@ export default function Top5AgentEvaluationFrameworks() {
             outputs and adjust your judges accordingly, you risk optimizing for
             metrics that do not reflect real quality. Check whether the
             framework provides built-in human feedback collection and a
-            mechanism to improve judges automatically from those labels.
+            mechanism to improve judges from those labels.
           </p>
 
-          {/* Our Recommendation */}
-          <h2 id="recommendation" data-toc="Recommendation">
-            Our Recommendation
+          {/* Where MLflow Fits */}
+          <h2 id="recommendation" data-toc="Where MLflow Fits">
+            Where MLflow Fits
           </h2>
           <p>
-            For teams building production agents,{" "}
+            If you want one open source project for evaluation, tracing, and
+            prompt optimization,{" "}
             <strong>
               <Link to="/">MLflow</Link>
             </strong>{" "}
-            is our top recommendation. It provides the widest metric coverage
-            through native integration with DeepEval, Ragas, Arize Phoenix,
-            TruLens, and Guardrails AI as pluggable scorers. Its unified{" "}
+            covers all three. It connects to DeepEval, Ragas, Arize Phoenix,
+            TruLens, and Guardrails AI as scorers. Its{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}concepts/scorers/`}>
               <code>@scorer</code> decorator
             </Link>{" "}
             and{" "}
             <Link
-              to={`${MLFLOW_GENAI_DOCS_URL}concepts/scorers/custom-scorers/#llm-judges`}
+              to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/scorers/llm-judge/custom-judges/create-custom-judge`}
             >
               <code>make_judge()</code>
             </Link>{" "}
-            API make it easy to define, version, and manage custom metrics. And
-            its built-in human feedback collection with the{" "}
+            API help you define custom metrics, and the{" "}
             <Link
-              to={`${MLFLOW_GENAI_DOCS_URL}prompt-registry/optimize-prompts/`}
+              to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/scorers/llm-judge/alignment/`}
             >
               <code>align()</code>
             </Link>{" "}
-            API for automatic LLM judge alignment is a capability you will not
-            find in any other framework on this list. All of this is fully open
-            source under the Apache 2.0 license, backed by the Linux Foundation.{" "}
+            API calibrates judges against human labels.
+          </p>
+          <p>
+            MLflow is licensed under Apache 2.0.{" "}
             <Link to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/quickstart/`}>
               Get started with the Evaluation Quickstart
             </Link>
@@ -1532,13 +1397,12 @@ export default function Top5AgentEvaluationFrameworks() {
 
           <h4 style={{ color: "black" }}>Alternatives Worth Considering</h4>
           <p>
-            <strong>DeepEval</strong> is a good choice for teams that want
-            pytest integration with a large pre-built metric library.{" "}
-            <strong>Ragas</strong> is the standard for academically-validated
-            RAG metrics. <strong>Arize Phoenix</strong> suits teams already
-            running Arize for traditional ML who want to extend the same
-            workflow to LLM evaluation. All three integrate natively with MLflow
-            as pluggable metric libraries.
+            <strong>DeepEval</strong> fits teams that want pytest integration
+            with a library of pre-built metrics. <strong>Ragas</strong> is a
+            common choice for RAG metrics. <strong>Arize Phoenix</strong> suits
+            teams already running Arize for traditional ML who want to extend
+            the same workflow to LLM evaluation. DeepEval, Ragas, and Phoenix
+            all work with MLflow as scorers.
           </p>
 
           {/* Global FAQ */}
@@ -1579,30 +1443,28 @@ export default function Top5AgentEvaluationFrameworks() {
 
           <h3>Can I use multiple evaluation frameworks together?</h3>
           <p>
-            Yes, but managing each library's own interface, data format, and
-            result storage quickly becomes a mess. The practical approach is to
-            use a platform like{" "}
-            <Link to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/`}>MLflow</Link>{" "}
-            that integrates with multiple metric libraries through a single
-            unified interface, so you get academically-validated RAG metrics
-            from Ragas and pytest-native agent metrics from DeepEval without
-            juggling separate workflows.
+            Yes, but each library has its own interface, data format, and result
+            storage, and managing them separately becomes hard quickly. A
+            platform like{" "}
+            <Link to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/`}>MLflow</Link> can
+            run metrics from several libraries through one interface, so you can
+            use Ragas metrics for RAG and DeepEval metrics for agents in the
+            same workflow.
           </p>
 
           <h3>How do I align LLM judges with human feedback?</h3>
           <p>
             LLM judge alignment is the process of calibrating automated judges
-            so their scores match what human reviewers actually care about. You
-            collect a sample of human labels, then use an optimization algorithm
-            to adjust the judge prompt until its outputs correlate with those
-            human assessments. Research algorithms like{" "}
+            so their scores match what human reviewers care about. You collect a
+            sample of human labels, then run an optimizer that adjusts the judge
+            until its outputs track those labels. Research methods such as{" "}
             <a href="https://www.databricks.com/blog/memalign-building-better-llm-judges-human-feedback-scalable-memory">
               MemAlign
             </a>{" "}
-            and GEPA formalize this process, making judge calibration
-            reproducible and measurable rather than ad hoc. See the{" "}
+            formalize this process, so judge calibration is measurable rather
+            than ad hoc. See the{" "}
             <Link
-              to={`${MLFLOW_GENAI_DOCS_URL}prompt-registry/optimize-prompts/`}
+              to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/scorers/llm-judge/alignment/`}
             >
               MLflow judge alignment guide
             </Link>{" "}
@@ -1612,16 +1474,16 @@ export default function Top5AgentEvaluationFrameworks() {
           <h3>How do I evaluate multi-turn agent conversations?</h3>
           <p>
             Multi-turn evaluation scores agent behavior across a full
-            conversation, not just a single request-response pair. This means
-            tracking whether the agent carries context correctly across turns,
-            asks good clarifying questions, recovers from earlier mistakes, and
-            reaches the user's goal by the end of the session. Among the
-            frameworks on this list, MLflow, DeepEval, and Ragas all support
-            multi-turn evaluation; Arize Phoenix does not. See the{" "}
+            conversation, not just a single request and response. You check
+            whether the agent carries context correctly across turns, asks good
+            clarifying questions, recovers from earlier mistakes, and reaches
+            the user's goal by the end of the session. MLflow, DeepEval, Ragas,
+            Arize Phoenix, and LangSmith each document a multi-turn or
+            conversation-level feature. See the{" "}
             <a href="https://mlflow.org/docs/latest/genai/eval-monitor/running-evaluation/multi-turn/">
               multi-turn evaluation guide
             </a>{" "}
-            for practical examples.
+            for MLflow examples.
           </p>
 
           <h3>
@@ -1653,6 +1515,11 @@ export default function Top5AgentEvaluationFrameworks() {
             <ul>
               <li>
                 <Link to="/llm-evaluation">What is LLM Evaluation?</Link>
+              </li>
+              <li>
+                <Link to="/articles/ai-agent-evaluations-a-developers-practical-guide">
+                  AI Agent Evaluations: A Developer's Practical Guide
+                </Link>
               </li>
               <li>
                 <Link to={`${MLFLOW_GENAI_DOCS_URL}eval-monitor/quickstart/`}>
