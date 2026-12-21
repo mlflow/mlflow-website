@@ -213,7 +213,7 @@ The copies contain the same inputs and outputs as the production traces. If your
    # {'copied': 1, 'skipped': 0, 'labels added': 1, 'failed': 0}
    ```
 
-4. Open the copy on the **Traces** tab of the judge's experiment, and check its spans and labels. The script stops if a copy lands in any other experiment.
+4. Open the copy on the **Traces** tab of the judge's experiment, and check its spans and labels. If a copy lands in any other experiment, the script stops at that copy and prints its trace ID and experiment ID. To delete the stray copy, run `mlflow.MlflowClient().delete_traces(experiment_id="<experiment-id>", trace_ids=["<trace-id>"])`.
 5. Copy the rest. The script skips traces that already have a copy, so you can run it again at any time:
 
    ```bash
@@ -357,6 +357,11 @@ def copy_spans(trace):
     return copy
 
 
+def copyable(label):
+    """Skip labels that a newer label replaced, and issue references."""
+    return label.valid is not False and (label.feedback is not None or label.expectation is not None)
+
+
 def copy_labels(trace, copy):
     """Log the labels that the copy doesn't have yet, and return how many were added."""
     new_span_ids = {span_key(span): span.span_id for span in copy.data.spans}
@@ -364,8 +369,7 @@ def copy_labels(trace, copy):
     existing = {label_key(label, label.span_id) for label in copy.info.assessments}
     added = 0
     for label in trace.info.assessments:
-        # Skip labels that a newer label replaced, and issue references.
-        if label.valid is False or (label.feedback is None and label.expectation is None):
+        if not copyable(label):
             continue
         span_id = new_span_ids[old_span_keys[label.span_id]] if label.span_id else None
         if label_key(label, span_id) in existing:
@@ -402,7 +406,8 @@ else:
     traces = mlflow.search_traces(
         locations=[args.source], filter_string=args.filter, return_type="list"
     )
-traces.sort(key=lambda trace: not trace.info.assessments)  # Traces with labels first.
+# Traces with labels to copy first.
+traces.sort(key=lambda trace: not any(copyable(label) for label in trace.info.assessments))
 copies = {
     copy.info.tags.get("copied_from_trace_id"): copy
     for copy in mlflow.search_traces(locations=[args.target], return_type="list")
@@ -431,7 +436,7 @@ print(counts)
 The script does the following:
 
 - **Copies spans, tags, metadata, and labels**: Token usage, cost, and labels on child spans carry over. Each copy is tagged with `copied_from_trace_id`.
-- **Writes only to the judge's experiment**: It stops if the source and target are the same experiment, and it checks that each copy lands in the target.
+- **Checks that copies land in the judge's experiment**: It stops if the source and target are the same experiment, or if a copy lands anywhere else.
 - **Skips traces that already have a copy**: You can run it again after an error, and it adds any labels that a copy is missing.
 
 A copy has new trace, span, and label IDs. It doesn't include links to evaluation runs, issue references, tags that start with `mlflow.`, or rationales on expectations, which `mlflow.log_expectation()` doesn't accept.
