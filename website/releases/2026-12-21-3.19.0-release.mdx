@@ -1,0 +1,91 @@
+---
+title: "MLflow 3.19.0 Highlights: Issue Detection from Python, Trace Search, and Evaluation Datasets"
+sidebar_label: MLflow 3.19.0
+slug: 3.19.0
+authors: [mlflow-maintainers]
+---
+
+MLflow 3.19.0 makes it easier to investigate agent failures and use what you find to test the next release of your agent. Start issue detection from Python, find relevant traces with structured filters, and turn examples from traces or the Prompt Playground into evaluation records.
+
+## 1. **Run Issue Detection from Python**
+
+<img
+  src="/img/releases/3.19.0/issue-detection-evidence.png"
+  alt="A trace shows a refund-policy issue and highlights the evidence in the tool response."
+  width="100%"
+  style={{ display: "block", marginBottom: 24 }}
+/>
+
+Run the same analysis you use in the Issues tab from a notebook or a scheduled job. The experimental `mlflow.genai.detect_issues()` API starts a background run on a selection of trace IDs or a sample of traces matching a filter. Check progress from Python, then open the Issues tab to inspect findings and the trace evidence behind them.
+
+On a self-hosted MLflow server, enable background jobs, use a SQL backend, and provide a supported model. This example analyzes a sample of failed traces in the current experiment.
+
+```python
+import mlflow
+
+run = mlflow.genai.detect_issues(
+    filter_string="trace.status = 'ERROR'",
+    model="openai:/gpt-5-mini",
+)
+status = mlflow.genai.get_issue_detection_run(run.run_id)
+```
+
+[Learn more about issue detection](https://mlflow.org/docs/latest/genai/eval-monitor/ai-insights/detect-issues/)
+
+## 2. **Find Traces and Browse Session Hierarchies**
+
+<img
+  src="/img/releases/3.19.0/trace-filter-preview.png"
+  alt="The Filter with AI dialog previews a trace filter for failed requests slower than five seconds."
+  width="100%"
+  style={{ display: "block", marginBottom: 24 }}
+/>
+
+Find the requests worth investigating by combining trace names, status, latency, and evaluation feedback. With an AI Gateway endpoint configured, **Filter with AI** can turn a request like “show failed traces slower than five seconds” into structured predicates. Review the generated filter before applying it. Manual filters also support trace-name lists and numeric comparisons on assessments.
+
+If you record hierarchical session IDs, open **Sessions** from the experiment's **Traces** page to choose a grouping level, expand groups, and open their conversations in the trace drawer. Save the grouping level with the view so collaborators can return to the same scope.
+
+[Learn more about searching traces](https://mlflow.org/docs/latest/genai/tracing/search-traces/)
+
+[Learn more about tracking users and sessions](https://mlflow.org/docs/latest/genai/tracing/track-users-sessions/)
+
+## 3. **Turn Traces and Playground Prompts into Regression Tests**
+
+<img
+  src="/img/releases/3.19.0/dataset-from-traces.png"
+  alt="An evaluation dataset shows support questions and the From traces entry in its Add record menu."
+  width="100%"
+  style={{ display: "block", marginBottom: 24 }}
+/>
+
+When a production request reveals a case your tests missed, open a single-turn evaluation dataset and choose **Add record → From traces**. Pick traces from the same experiment, then review the inputs and expectations in Pretty, JSON, or YAML. You can also save resolved messages from the Prompt Playground with an optional expected response.
+
+Re-run the same examples against a new prompt, model, or agent to check whether the changes fixed the original problem. Evaluation datasets require a SQL-backed MLflow server.
+
+[Learn more about evaluation datasets](https://mlflow.org/docs/latest/genai/datasets/)
+
+## Full Changelog
+
+For a comprehensive list of changes, see the [release changelog](https://github.com/mlflow/mlflow/releases/tag/v3.19.0).
+
+## What's Next
+
+### Get Started
+
+Upgrade to try these new features:
+
+```bash
+pip install --upgrade mlflow==3.19.0
+```
+
+MLflow 3.19.0 requires Python 3.11 or newer. For SQL-backed servers, back up the database and follow the [database upgrade guide](https://mlflow.org/docs/latest/self-hosting/architecture/backend-store/) before restarting on 3.19.0.
+
+### Share Your Feedback
+
+- [GitHub Issues](https://github.com/mlflow/mlflow/issues) - Report bugs or request features
+- [MLflow Roadmap](https://github.com/mlflow/mlflow/discussions/19855) - See what's coming next and share your ideas
+- [Star us on GitHub](https://github.com/mlflow/mlflow) - Show your support for the project
+
+### Learn More
+
+- Check out the [MLflow documentation](https://mlflow.org/docs/latest) for detailed guides.
