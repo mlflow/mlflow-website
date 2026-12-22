@@ -22,7 +22,7 @@ date: 2026-12-24
 
 Six widely used tools for GenAI and LLM monitoring in 2026 are MLflow, Datadog LLM Observability, Grafana Cloud AI Observability, Langfuse, LangSmith, and Arize Phoenix. They all track usage, cost, or latency in some form. They differ on alerting, hosting, and license. Pick by where your telemetry already lives and whether you must run the backend yourself.
 
-MLflow is listed first because the authors of this page maintain it. The order is not a ranking. Every tool gets the same criteria and the same depth, and I say where each one falls short. All sources were checked on 2026-12-22, and we did not run benchmarks.
+MLflow is listed first because the authors of this page maintain it. The order is not a ranking. Every tool gets the same criteria and the same depth, and I say where each one falls short. All sources were checked on 2026-12-22, and I did not run benchmarks.
 
 Monitoring is the production side of the work: are cost, latency, errors, and answer quality staying where you expect, and who gets told when they move? This page covers that question only. For a longer look at tracing options, see [the top LLM observability tools](/articles/top-llm-observability-tools-in-2026-a-pro-guide), and for the MLflow view of this topic, see [AI monitoring with MLflow](/ai-monitoring).
 
@@ -170,7 +170,7 @@ MLflow (Apache-2.0), Langfuse (MIT core), and Arize Phoenix (ELv2) document self
 Langfuse and LangSmith describe threshold alerts to chat and paging tools. Datadog mentions triggered monitors. For MLflow, Grafana AI Observability, and Phoenix I did not find alerting in the pages I read, so check current docs.
 
 **Is Arize Phoenix open source?**
-Its LICENSE file is the Elastic License 2.0, which is source-available and not OSI approved. It limits offering Phoenix as a hosted service to others.
+Its LICENSE file is the Elastic License 2.0, which is source-available. It limits offering Phoenix as a hosted service to others.
 
 ## What does this page not cover?
 
