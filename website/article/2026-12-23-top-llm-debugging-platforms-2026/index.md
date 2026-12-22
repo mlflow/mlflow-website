@@ -20,9 +20,9 @@ date: 2026-12-23
 
 An LLM debugging platform records each step of a run as a trace, so you can open a failed run and find the step that went wrong. MLflow, Langfuse, Arize Phoenix, LangSmith, and Braintrust all do this. They differ in license, in how they group multi-turn conversations, and in whether you can run them yourself.
 
-This page is for engineers who have an agent that gives a wrong answer and need to find out why. It compares five platforms on the same checks (the table covers five of the six; failure search is described only for MLflow and Braintrust, and is not assessed for the others), using each project's own documentation and license file, all checked on 2026-12-22. It does not benchmark speed or accuracy.
+This page is for engineers who have an agent that gives a wrong answer and need to find out why. It compares five platforms on the same checks (the table covers five of the six; failure search is described only for MLflow and Braintrust), using each project's own documentation and license file, all checked on 2026-12-22. It does not benchmark speed or accuracy.
 
-Disclosure: the authors of this page maintain MLflow, so MLflow is listed first in every section and table. The order is not a ranking. Every platform gets the same criteria and the same depth, and each section says where the platform falls short.
+Disclosure: the authors of this page maintain MLflow, so MLflow is listed first in every section and table. The order is not a ranking. Every platform is checked against the same criteria, and each section says where the platform falls short.
 
 ## What does an LLM debugging platform need to do?
 
@@ -39,13 +39,13 @@ Debugging therefore comes down to six things, which are the checks used below:
 
 ## How do the five platforms compare?
 
-| Platform      | Trace inspection                                       | Session view                                      | Agent view                                                                             | License                                                                  | Self-hosting                                                                       |
-| ------------- | ------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| MLflow        | Traces page with state, latency, and tokens            | Group and filter traces by session ID             | Span tree of the execution flow; issue detection over traces (experimental Python API) | Apache-2.0                                                               | Yes, trace data stays on your infrastructure                                       |
-| Langfuse      | Nested observations with timing and inputs             | Replay a whole interaction by session ID          | Agent graph, automatic with the LangGraph integration                                  | MIT outside `ee/` directories                                            | Yes. Kubernetes (Helm) for production; Docker Compose for testing                  |
-| Arize Phoenix | Step-by-step trace of model, tool, and retrieval calls | Traces of one conversation grouped into a session | Not assessed on this page                                                              | Elastic License 2.0 for Phoenix; Apache-2.0 for client and instrumentors | Yes, one container with SQLite or PostgreSQL                                       |
-| LangSmith     | Messages, Turns, and Details views                     | Threads                                           | Studio, for graphs deployed on LangSmith or run through the Agent Server               | Platform license not stated in its docs                                  | Enterprise add-on on your Kubernetes cluster                                       |
-| Braintrust    | Searchable trace table with spans                      | Not assessed on this page                         | Not assessed on this page                                                              | Platform license not stated in its docs                                  | Guides for existing self-hosted data planes; new organizations are pointed to BYOC |
+| Platform      | Trace inspection                                       | Session view                                      | Agent view                                                                                 | License                                                                  | Self-hosting                                                                       |
+| ------------- | ------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| MLflow        | Traces page with state, latency, and tokens            | Group and filter traces by session ID             | Span tree of the execution flow, with per-span latency                                     | Apache-2.0                                                               | Yes, trace data stays on your infrastructure                                       |
+| Langfuse      | Each operation with timing, inputs, and outputs        | Replay a whole interaction by session ID          | Agent graph, drawn automatically from agent observation types or the LangGraph integration | MIT outside `ee/` directories                                            | Yes. Kubernetes (Helm) for production; Docker Compose for testing                  |
+| Arize Phoenix | Step-by-step trace of model, tool, and retrieval calls | Traces of one conversation grouped into a session | Not assessed on this page                                                                  | Elastic License 2.0 for Phoenix; Apache-2.0 for client and instrumentors | Yes, one container with SQLite or PostgreSQL                                       |
+| LangSmith     | Messages, Turns, and Details views                     | Threads                                           | Studio, for graphs deployed on LangSmith or run through the Agent Server                   | Platform license not stated in its docs                                  | Enterprise add-on on your Kubernetes cluster                                       |
+| Braintrust    | Searchable trace table with spans                      | Not assessed on this page                         | Not assessed on this page                                                                  | Platform license not stated in its docs                                  | Guides for existing self-hosted data planes; new organizations are pointed to BYOC |
 
 Items marked "not assessed" were not found on the pages this article checked. They are gaps in this page, not claims that the feature is missing.
 
@@ -73,13 +73,13 @@ with mlflow.tracing.context(session_id="session-123", user="user-456"):
 
 ## 2. Langfuse: which platform replays a whole conversation and draws the agent graph?
 
-Langfuse is an LLM engineering platform with tracing, sessions, and agent graphs. Its repository is MIT licensed outside the `ee/` directories, and you can self-host it or use its cloud.
+Langfuse is an LLM engineering platform with tracing, sessions, and agent graphs. Its repository is MIT licensed outside the `ee/` directories, and you can [self-host it](https://langfuse.com/self-hosting) (Docker Compose for testing, Kubernetes with Helm for production) or use its cloud.
 
-**Evidence.** The [Langfuse overview](https://langfuse.com/docs/observability/overview) says "debugging your application without any observability tool is more like guesswork," and describes traces with nested observations, timing, inputs, outputs, and metadata across a multi-step agent workflow. Its [sessions docs](https://langfuse.com/docs/observability/features/sessions) say you can "replay the entire interaction to debug or analyze the conversation," and that observations with the same `sessionId` are grouped together. Its [agent graph docs](https://langfuse.com/docs/observability/features/agent-graphs) describe "a visual representation of complex AI agent workflows," shown automatically with the LangGraph integration.
+**Evidence.** The [Langfuse overview](https://langfuse.com/docs/observability/overview) says "debugging your application without any observability tool is more like guesswork," and says each trace captures LLM calls, retrieval steps, tool executions, and custom logic, with timing, inputs, outputs, and metadata. Its [sessions docs](https://langfuse.com/docs/observability/features/sessions) say you can "replay the entire interaction to debug or analyze the conversation," and that observations with the same `sessionId` are grouped together. Its [agent graph docs](https://langfuse.com/docs/observability/features/agent-graphs) describe "a visual representation of complex AI agent workflows," drawn automatically in two cases: with the LangGraph integration, or when a trace has an observation of any type except `span`, `event`, or `generation`.
 
-**Where it falls short.** The [LICENSE file](https://github.com/langfuse/langfuse/blob/main/LICENSE) licenses the `ee/` directories separately, so check which features you need before you assume the whole product is MIT. The agent graph docs name only LangGraph as an automatic path. Langfuse also infers a graph from observation types other than `span`, `event`, or `generation`, so a graph is not limited to LangGraph.
+**Where it falls short.** The [LICENSE file](https://github.com/langfuse/langfuse/blob/main/LICENSE) licenses the `ee/` directories separately, so check which features you need before you assume the whole product is MIT. Traces that use only `span`, `event`, and `generation` observations get no graph.
 
-**Best for:** teams that want a tracing-first product with a permissive core license and a visual graph for LangGraph agents.
+**Best for:** teams that want a tracing-first product with a permissive core license and a visual graph of agent workflows.
 
 ## 3. Arize Phoenix: which platform is one container with trace and session views?
 
@@ -95,9 +95,9 @@ Arize Phoenix is an observability tool that runs as a single container, per its 
 
 LangSmith is LangChain's observability and evaluation platform. It debugs agent graphs in Studio, and it also accepts traces from non-LangChain code through OpenTelemetry.
 
-**Evidence.** The [LangSmith docs](https://docs.langchain.com/langsmith/home) say "traces are the record of what your agents did in production. Use them to debug failures, monitor quality, and build the datasets you evaluate against." You inspect threads and runs in Messages, Turns, and Details views. The [Studio docs](https://docs.langchain.com/langsmith/studio) call Studio "a specialized agent IDE that enables visualization, interaction, and debugging of agentic systems," and list time travel for debugging agent state. Studio works for graphs deployed on LangSmith or run locally through the Agent Server. The [OpenTelemetry guide](https://docs.langchain.com/langsmith/trace-with-opentelemetry) covers tracing a non-LangChain agent.
+**Evidence.** The [LangSmith docs](https://docs.langchain.com/langsmith/observability) say "traces are the record of what your agents did in production. Use them to debug failures, monitor quality, and build the datasets you evaluate against." You inspect threads and runs in Messages, Turns, and Details views. The [Studio docs](https://docs.langchain.com/langsmith/studio) call Studio "a specialized agent IDE that enables visualization, interaction, and debugging of agentic systems," and list time travel for debugging agent state. Studio works for graphs deployed on LangSmith or run locally through the Agent Server. The [OpenTelemetry guide](https://docs.langchain.com/langsmith/trace-with-opentelemetry) covers tracing a non-LangChain agent.
 
-**Where it falls short.** The [self-hosted docs](https://docs.langchain.com/langsmith/self-hosted) describe self-hosting as "an add-on to the Enterprise plan," so keeping trace data in your own environment goes through a sales contract. We found no open-source license for the platform in its docs. Check that your agent fits the Agent Server model before you rely on Studio.
+**Where it falls short.** The [self-hosted docs](https://docs.langchain.com/langsmith/self-hosted) describe self-hosting as "an add-on to the Enterprise plan," so keeping trace data in your own environment requires an Enterprise plan. We found no open-source license for the platform in its docs. Check that your agent fits the Agent Server model before you rely on Studio.
 
 **Best for:** teams already building on LangChain or LangGraph that want a managed debugging workflow.
 
@@ -115,7 +115,7 @@ Braintrust is a hosted platform for tracing and evaluating LLM apps. For debuggi
 
 Start from the constraint you cannot change.
 
-1. **Traces must stay on your servers and the license must be open source.** MLflow (Apache-2.0) or Langfuse (MIT core). Pick MLflow if you also track experiments and want issue detection. Pick Langfuse if you want a tracing-first product and an agent graph for LangGraph.
+1. **Traces must stay on your servers and the license must be open source.** MLflow (Apache-2.0) or Langfuse (MIT core). Pick MLflow if you also track experiments and want issue detection. Pick Langfuse if you want a tracing-first product and an agent graph from your traces.
 2. **You want a single-container self-hosted install.** Phoenix runs as one container. Read the Elastic License 2.0 first.
 3. **Your agents run on LangGraph and you want a managed service.** LangSmith, with Studio. For in-your-cloud hosting, LangSmith needs an Enterprise plan and Braintrust points new organizations to BYOC.
 4. **You want to ask questions about production traces in plain language.** Braintrust, with Loop.
@@ -134,7 +134,7 @@ MLflow is Apache-2.0. Langfuse is MIT outside its `ee/` directories. Arize Phoen
 Yes. MLflow groups traces by session ID, Langfuse can replay a session, Phoenix groups a conversation into a session, and LangSmith inspects threads.
 
 **Can I self-host an LLM debugging platform?**
-MLflow, Langfuse, and Phoenix can be self-hosted. LangSmith self-hosting is an Enterprise add-on. Braintrust's self-hosted data plane is for existing customers, and new organizations are pointed to BYOC.
+MLflow, Langfuse, and Phoenix can be self-hosted. LangSmith self-hosting is an Enterprise add-on. Braintrust's self-hosting guides are for organizations that already run a self-hosted data plane, and new organizations are pointed to BYOC.
 
 ## What does this page not cover?
 
