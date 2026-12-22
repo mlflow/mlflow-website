@@ -54,17 +54,17 @@ Each tool gets the same four checks:
 
 "Not described" means I did not find it in the pages I read. It does not mean the feature is missing.
 
-| Group               | Tool                                | Made by                                                              | License or model                       | Self-hosting                                            |
-| ------------------- | ----------------------------------- | -------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------- |
-| Open-source project | MLflow                              | MLflow Project, a Series of LF Projects, LLC (copyright: Databricks) | Apache-2.0                             | Yes                                                     |
-| Open-source project | Langfuse                            | Langfuse team, now part of ClickHouse                                | MIT outside its `ee` directories       | Yes                                                     |
-| Open-source project | Arize Phoenix                       | Arize AI                                                             | Elastic License 2.0 (source-available) | Yes                                                     |
-| LLM-native platform | LangSmith                           | LangChain                                                            | MIT Python SDK; commercial platform    | Enterprise add-on                                       |
-| LLM-native platform | Braintrust                          | Braintrust                                                           | Commercial platform                    | BYOC (Enterprise plan) or legacy self-hosted data plane |
-| APM vendor          | Datadog Agent Observability         | Datadog                                                              | Commercial                             | Not described                                           |
-| APM vendor          | Grafana Cloud OpenLIT Observability | Grafana Labs                                                         | Hosted (Grafana Cloud docs)            | Not verified (docs sit under Grafana Cloud)             |
-| APM vendor          | New Relic AI monitoring             | New Relic                                                            | Commercial                             | Not described                                           |
-| APM vendor          | Dynatrace AI Observability          | Dynatrace                                                            | Commercial                             | Not described                                           |
+| Group               | Tool                                | Made by                                                              | License or model                       | Self-hosting                                                                      |
+| ------------------- | ----------------------------------- | -------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
+| Open-source project | MLflow                              | MLflow Project, a Series of LF Projects, LLC (copyright: Databricks) | Apache-2.0                             | Yes                                                                               |
+| Open-source project | Langfuse                            | Langfuse team, now part of ClickHouse                                | MIT outside its `ee` directories       | Yes                                                                               |
+| Open-source project | Arize Phoenix                       | Arize AI                                                             | Elastic License 2.0 (source-available) | Yes                                                                               |
+| LLM-native platform | LangSmith                           | LangChain                                                            | MIT Python SDK; commercial platform    | Enterprise add-on                                                                 |
+| LLM-native platform | Braintrust                          | Braintrust                                                           | Commercial platform                    | BYOC (Enterprise plan, new deployments AWS only) or legacy self-hosted data plane |
+| APM vendor          | Datadog Agent Observability         | Datadog                                                              | Commercial                             | Not described                                                                     |
+| APM vendor          | Grafana Cloud OpenLIT Observability | Grafana Labs                                                         | Hosted (Grafana Cloud docs)            | Not verified (docs sit under Grafana Cloud)                                       |
+| APM vendor          | New Relic AI monitoring             | New Relic                                                            | Commercial                             | Not described                                                                     |
+| APM vendor          | Dynatrace AI Observability          | Dynatrace                                                            | Commercial                             | Not described                                                                     |
 
 ## Group 1: Which open-source projects provide LLM observability?
 
@@ -111,7 +111,7 @@ Two commercial platforms in this guide were built for LLM and agent work first: 
 
 **LangSmith is the LLM observability and evaluation platform from LangChain. Its docs describe full visibility from individual traces to production-wide performance metrics, prebuilt dashboards, and online evaluators. Self-hosting is an Enterprise add-on.**
 
-- **Who makes it.** The [LangSmith docs](https://docs.langchain.com/langsmith/observability) live on LangChain's documentation site, and the SDKs are in the [langchain-ai GitHub organization](https://github.com/langchain-ai/langsmith-python).
+- **Who makes it.** The [LangSmith docs](https://docs.langchain.com/langsmith/observability) live on LangChain's documentation site, and the SDKs are in the [langchain-ai GitHub organization](https://github.com/langchain-ai/langsmith-sdk).
 - **What it covers.** The docs say LangSmith "works with many frameworks and providers," so it is not tied to the LangChain framework. The [dashboards docs](https://docs.langchain.com/langsmith/dashboards) describe trace count, latency, error rates, and token and cost views. The [online evaluations docs](https://docs.langchain.com/langsmith/online-evaluations-llm-as-judge) describe LLM-as-a-judge evaluators on production traces with a sampling rate you set. The [OpenTelemetry guide](https://docs.langchain.com/langsmith/trace-with-opentelemetry) says LangSmith supports OpenTelemetry-based tracing from any OpenTelemetry-compatible agent.
 - **Hosting and license.** The [self-hosted docs](https://docs.langchain.com/langsmith/self-hosted) say "Self-hosted LangSmith is an add-on to the Enterprise plan." The Python SDK repository is MIT licensed. I found no open-source license for the platform itself in its docs.
 - **Where it falls short.** If data residency or a permissive license is a hard requirement, the path runs through an Enterprise contract.
@@ -141,7 +141,7 @@ Four established observability companies added LLM and agent views to products y
 - **What it covers.** The docs list following each request through every step, tracking cost, latency, and usage with prebuilt dashboards, grouping production prompts by topic, and scanning for sensitive data and prompt injection attempts.
 - **OpenTelemetry.** The [OpenTelemetry instrumentation page](https://docs.datadoghq.com/llm_observability/instrument/otel_instrumentation/) describes sending OpenTelemetry GenAI traces to Agent Observability.
 - **Hosting and license.** It is commercial. The docs I read do not describe self-hosting.
-- **Where it falls short.** Check Datadog's pricing against your own volume, and check the docs for the Datadog site you use, because the OpenTelemetry page shows a notice that the product is not supported on some Datadog sites.
+- **Where it falls short.** Check Datadog's pricing against your own volume, and check the docs for the Datadog site you use, because the OpenTelemetry page shows a notice that the product is not supported on Datadog's US government sites.
 
 **Best for:** teams already on Datadog who want LLM data in the same place as their other telemetry.
 
