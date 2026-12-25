@@ -15,7 +15,11 @@ const config: PlaywrightTestConfig = {
   webServer: {
     // Several docusaurus plugins are disabled in development.
     // Use production build to enable them.
-    command: "npm run build && npm run serve",
+    // CI builds the site in a separate step, so only serve it there. Building again
+    // here would count against the timeout below.
+    command: process.env.CI
+      ? "npm run serve"
+      : "npm run build && npm run serve",
     port: 3000,
     timeout: 60 * 1000, // 1 minute
   },
