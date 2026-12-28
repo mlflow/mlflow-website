@@ -832,7 +832,8 @@ export default function AgentEvaluation() {
             path, not just the final answer. Combined with tracing that captures
             every step, you can debug agent failures, optimize prompts and tool
             selection logic, and build confidence that agents behave correctly
-            in production.
+            in production. For metrics, code, and multi-turn testing, see the{" "}
+            <Link href="/agent-evaluation">agent evaluation guide</Link>.
           </p>
 
           <h2 id="agent-vs-llm">
@@ -1813,6 +1814,9 @@ results = mlflow.genai.evaluate(
             </li>
             <li>
               <Link href="/rag-evaluation">RAG Evaluation</Link>
+            </li>
+            <li>
+              <Link href="/agent-evaluation">Agent Evaluation</Link>
             </li>
             <li>
               <Link href="/llm-guardrails">LLM Guardrails</Link>

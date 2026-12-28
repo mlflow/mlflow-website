@@ -1106,6 +1106,9 @@ results = mlflow.genai.evaluate(data=traces, scorers=[ToolCallEfficiency()])`}
               <Link href="/agent-observability">Agent Observability</Link>
             </li>
             <li>
+              <Link href="/agent-evaluation">Agent Evaluation</Link>
+            </li>
+            <li>
               <Link href="/rag-tracing">RAG Tracing</Link>
             </li>
             <li>
