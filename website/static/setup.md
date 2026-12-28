@@ -2,7 +2,7 @@
 
 > Runnable steps for a coding agent (or a person) to add MLflow tracing and evaluation to a GenAI app. MLflow is open source and self-hosted: there is no account to create and no MLflow API key. Everything below runs on the local machine.
 
-Fastest path: run `curl -LsSf https://mlflow.org/wizard/setup.sh | sh` in the app's repo. It installs the MLflow skills and launches a coding agent (Claude Code, Codex or OpenCode) to instrument the app. The manual steps follow.
+Fastest path: run `curl -LsSf https://mlflow.org/wizard/setup.sh | sh` in the app's repo. It configures the tracking backend (Databricks, or an existing MLflow server via `--tracking-uri`), creates or selects an experiment, and launches a coding agent (Claude Code, Codex or OpenCode, or prints manual steps) to add `mlflow-tracing` and instrument the app. The manual steps follow.
 
 ## 1. Install MLflow
 
@@ -13,6 +13,8 @@ uv add mlflow        # uv
 poetry add mlflow    # poetry
 pip install mlflow   # pip
 ```
+
+If the app only needs to send traces to an existing server, the lightweight `mlflow-tracing` package installs faster (`uv add mlflow-tracing` or `pip install mlflow-tracing`). It covers step 3 only; the local server (step 2) and `mlflow.genai.evaluate` (step 4) need the full `mlflow` package.
 
 ## 2. Start a tracking server
 
