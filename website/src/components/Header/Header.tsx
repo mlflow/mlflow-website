@@ -255,7 +255,11 @@ export const Header = () => {
               onMouseEnter={handleProductItemHover}
               onClick={toggleProductSubmenuHovered}
             >
-              <HeaderMenuItem label="Components" hasDropdown />
+              <HeaderMenuItem
+                label="Components"
+                hasDropdown
+                isActive={isProductItemHovered}
+              />
             </li>
             <li className="w-full md:w-auto">
               <HeaderMenuItem href="/releases" label="Releases" />
@@ -296,7 +300,11 @@ export const Header = () => {
               onMouseEnter={handleDocsItemHover}
               onClick={toggleDocsSubmenuHovered}
             >
-              <HeaderMenuItem label="Docs" hasDropdown />
+              <HeaderMenuItem
+                label="Docs"
+                hasDropdown
+                isActive={isDocsItemHovered}
+              />
             </li>
             <li className="w-full md:w-auto md:hidden">
               <button
@@ -331,7 +339,11 @@ export const Header = () => {
               onMouseEnter={handleResourcesItemHover}
               onClick={toggleResourcesSubmenuHovered}
             >
-              <HeaderMenuItem label="Resources" hasDropdown />
+              <HeaderMenuItem
+                label="Resources"
+                hasDropdown
+                isActive={isResourcesItemHovered}
+              />
             </li>
             <li className="w-full md:w-auto md:hidden flex flex-col gap-2">
               <Link href={getStartedHref}>
