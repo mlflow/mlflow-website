@@ -983,6 +983,9 @@ dataset.merge_records(
             <li>
               <Link href="/llm-observability">LLM Observability</Link>
             </li>
+            <li>
+              <Link href="/agent-evaluation">Agent Evaluation</Link>
+            </li>
           </ul>
         </div>
 

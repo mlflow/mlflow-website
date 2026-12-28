@@ -984,6 +984,9 @@ registered.start(
               <Link href="/agent-tracing">Agent Tracing</Link>
             </li>
             <li>
+              <Link href="/agent-evaluation">Agent Evaluation</Link>
+            </li>
+            <li>
               <Link href="/trace-analytics">Trace Analytics</Link>
             </li>
             <li>

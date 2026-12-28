@@ -1092,6 +1092,9 @@ export default function LLMAsAJudge() {
               <Link href="/llm-evaluation">LLM & Agent Evaluation</Link>
             </li>
             <li>
+              <Link href="/agent-evaluation">Agent Evaluation</Link>
+            </li>
+            <li>
               <Link href="/llm-observability">AI Observability</Link>
             </li>
             <li>
