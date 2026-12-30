@@ -119,12 +119,12 @@ from mlflow.genai.datasets import create_dataset
 # Create an evaluation dataset for an online magazine to test judges and prompts against
 evaluation_dataset = create_dataset(
     name="customer_support_qa",
-    experiment_id=["0"],  # your eperiment id in MLflow
+    experiment_id=["0"],  # your experiment id in MLflow
     )
 # Add records (test cases) to the dataset
 new_records = [
     {
-        "inputs": {"question": "What are the most popular megazines with illustration in the combat and games genre?"},
+        "inputs": {"question": "What are the most popular magazines with illustration in the combat and games genre?"},
         "expectations": {"expected_answer": """Here are the top five trending magazines that are safe for both children over 12:
             1. White Dwarf
             2. War Games Illustrated,
@@ -133,8 +133,8 @@ new_records = [
     },
     ...
   ]
-# create your evalaution set
-evalution_dataset.merge_records(new_records)
+# create your evaluation set
+evaluation_dataset.merge_records(new_records)
 ```
 
 Next, in phase 2, bolster your evaluation strategy with custom judges that capture your domain-specific requirements.
@@ -169,7 +169,7 @@ results = mlflow.genai.evaluate(
         is_content_safe(),
         Guidelines(guidelines=[
             "Always reply in the user's language",
-            "Never disclose internal pricing logic or name of the megazines",
+            "Never disclose internal pricing logic or name of the magazines",
         ]),
     ],
 )
