@@ -24,7 +24,7 @@ export const Footer = ({ variant }: { variant: Variant }) => {
         <div className="flex flex-col gap-8">
           <Logo className="h-[36px] shrink-0" />
           <div className="text-xs text-gray-800 text-left md:text-nowrap md:w-0">
-            © 2025 MLflow Project, a Series of LF Projects, LLC.
+            © 2027 MLflow Project, a Series of LF Projects, LLC.
           </div>
         </div>
 
