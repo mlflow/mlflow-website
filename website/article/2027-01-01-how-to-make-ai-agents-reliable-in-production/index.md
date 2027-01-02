@@ -28,7 +28,7 @@ It does not cover the whole platform side of agents. For architecture and govern
 
 ## What reliability means for an agent
 
-For an agent, reliability means consistency across repeated attempts at the same task. One passing run tells you very little. In the τ-bench paper, Yao and colleagues introduce pass^k, a metric for the reliability of agent behavior over multiple trials. They report that even top function-calling agents are "quite inconsistent (pass^8 <25% in retail)" ([Yao et al., 2024, arXiv:2406.12045](https://arxiv.org/abs/2406.12045)). If your agent passes a case once, run that case several times before you believe it.
+For an agent, reliability means consistency across repeated attempts at the same task. One passing run tells you very little. In the τ-bench paper, Yao and colleagues introduce pass^k, a metric for the reliability of agent behavior over multiple trials. They report that even top function-calling agents are "quite inconsistent (pass^8 below 25% in retail)" ([Yao et al., 2024, arXiv:2406.12045](https://arxiv.org/abs/2406.12045)). If your agent passes a case once, run that case several times before you believe it.
 
 MLflow is a good fit when you want traces, evaluation, and production scoring in one open-source tool. Its tracing is fully compatible with OpenTelemetry, and you host the trace data on your own infrastructure. It does not make the agent smarter. It shows you where the agent fails, so you can change the prompt, the tools, or the workflow.
 
